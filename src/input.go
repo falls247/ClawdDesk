@@ -17,6 +17,29 @@ func (q *cadence) notice(device uint32, t int64) {
 		q.until = t + 1300
 	}
 }
+
+// Only VK_RETURN is compared. The key code is neither stored nor forwarded.
+type enterKey struct{ down bool }
+
+// press reports a fresh Enter press. Auto-repeat while held does not count.
+func (e *enterKey) press(vkey, flags uint16) bool {
+	if vkey != 0x0D {
+		return false
+	}
+	if flags&1 != 0 {
+		e.down = false
+		return false
+	}
+	fresh := !e.down
+	e.down = true
+	return fresh
+}
+
+// ownKey reports keys that have their own reaction and must not count as typing.
+func ownKey(vkey uint16, enter, arrows bool) bool {
+	_, isArrow := arrow(vkey)
+	return (enter && vkey == 0x0D) || (arrows && isArrow)
+}
 func (m *motion) clickAt(g *gesture, t int64, local bool) bool {
 	if m.row == angry && t < m.angryUntil {
 		m.angryUntil = t + 3000

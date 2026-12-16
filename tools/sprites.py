@@ -3,9 +3,9 @@ import math
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / 'src' / 'assets'
-for index,style in enumerate([0,1,2,5]):
+for index,style in enumerate([0,1,2,5,6]):
  C='#d77757';K='black'
- sheet=Image.new('RGBA',(1536,4368));rows=[]
+ sheet=Image.new('RGBA',(1536,4576));rows=[]
  for r,n in enumerate([6,8,8,4,5,8,6,6,6]):
   row=[]
   for i in range(n):
@@ -65,6 +65,14 @@ for index,style in enumerate([0,1,2,5]):
     rect(-9,62,141,12,red)
     for k in range(6):rect(-12-k*3,65+k*4+i%2*4,16,5,red)
     if r==6:star(134,-30+i%3*5)
+   if t==6:
+    # White headband knotted on the right, and a dumbbell in the right hand.
+    band='#fdfdfd';fold='#d9dde6';iron='#59607a';shine='#b9c1d3'
+    rect(-2,4,127,9,band);rect(-2,11,127,2,fold)
+    rect(118,1,9,14,band);rect(125,5,14,4,band);rect(126,11,12,4,band)
+    cx,cy=(140,38-up) if r==3 else (141,46-up)
+    rect(cx-2,cy-15,5,30,'#c0c6cf')
+    for v in (cy-19,cy+10):rect(cx-10,v,21,9,iron);rect(cx-10,v,21,3,shine)
    if r==6 and t!=0:
     for k in range(3):rect(45+k*14,46-(4 if i//2==k else 0),7,7,white)
    if r==2:a=ImageOps.mirror(a)
@@ -72,7 +80,7 @@ for index,style in enumerate([0,1,2,5]):
    row.append(a);sheet.paste(a,(192*i,208*r))
   rows.append(row)
  colors=['#ffbe42','#49d8cb','#ec526f','#a18cf7']
- for r in range(12):
+ for r in range(13):
   for i in range(8):
    b=[0,2,4,2,0,-2,-3,-2][i];x=34;y=87-b
    f=Image.new('RGBA',(192,208));d=ImageDraw.Draw(f)
@@ -92,6 +100,7 @@ for index,style in enumerate([0,1,2,5]):
     if r==3:y=87-([0,-4,8,15,21,16,8,1] if style==2 else [0,-4,14,28,38,30,14,1])[i]
     if r==6:x+=b*2
     if r==7:x+=[-6,-4,0,4,6,4,0,-4][i]
+    if r==12:y=87-[0,3,-3,-4,-2,1,1,0][i]
     H=56 if r==2 else 74
     box(0,0,123,H)
     for j,u in enumerate([0,19,95,114]):
@@ -100,7 +109,7 @@ for index,style in enumerate([0,1,2,5]):
       lift=[0,4,9,5,0,0,0,0][(i+(4 if j in (0,2) else 0))%8]
       box(u+step,H,9,184-y-H-lift)
      else:box(u+step,H,9,10 if r==2 else 18)
-    for j,u in enumerate([] if r==5 else [-19,123]):
+    for j,u in enumerate([] if r==5 else [123] if r==12 else [-19,123]):
      box(u, (H//2)+(i%2*10 if j else 10-i%2*10) if r in [0,6] else H//2,19,17)
     for u in [19,95]:
      if r in [1,2]:box(u-4,29,19,5,K)
@@ -110,6 +119,7 @@ for index,style in enumerate([0,1,2,5]):
       box(u,23,9,12,K)
       for l in range(4):box(u-8+l*6,10+3*(l if u<50 else 3-l),7,5,K)
      elif r==8 and i==5:box(u,28,10,4,K)
+     elif r==12 and i in (2,3,4):box(u-2,26,14,6,K)
      else:box(u,15 if r==3 else 19,10,24 if r==3 else 18,K)
     if r==0:
      f=Image.new('RGBA',(192,208));d=ImageDraw.Draw(f)
@@ -172,7 +182,7 @@ for index,style in enumerate([0,1,2,5]):
     if r==9:
      box(0,50,123,19,B)
      for j in range(5):box(13+21*j,55,14,9,T if j<=i else '#65637d')
-   if style and r<10:
+   if style in (1,2,5) and (r<10 or r==12):
     cx,cy,width=(81+lean,top,99) if r==0 else (x,y,123)
     height={1:44,2:63,5:32}[style]
     hat=sheet.crop((34,87-height,157,87))
@@ -190,9 +200,36 @@ for index,style in enumerate([0,1,2,5]):
       d.rectangle((cx+27,cy+50,cx+width+4,cy+59),scarf)
       d.rectangle((cx+width-7,cy+57,cx+width+3,cy+72+i%2*3),scarf)
      else:
-      yy=37 if r in (2,5) else 48 if r==9 else 61
+      yy=37 if r in (2,5) else 48 if r in (9,12) else 61
       box(-6,yy,135,10,scarf)
       for j in range(5):box(-10-j*3,yy+5+j*4+i%2*3,15,5,scarf)
+   if style==6 and (r<10 or r==12):
+    bx,by,bw=(81+lean,top,99) if r==0 else (x,y,123)
+    L=8 if r==0 else 14
+    band='#fdfdfd'
+    d.rectangle((bx-2,by+4,bx+bw+1,by+12),band);d.rectangle((bx-2,by+11,bx+bw+1,by+12),'#d9dde6')
+    d.rectangle((bx+bw-5,by+1,bx+bw+3,by+14),band)
+    d.rectangle((bx+bw+2,by+5,bx+bw+1+L,by+8),band);d.rectangle((bx+bw+2,by+11,bx+bw+L,by+14),band)
+   if r==12:
+    # Front view: the keyboard stays fixed. Enter is on the viewer's left, so the
+    # left fist slams an L-shaped (ISO style) Enter key.
+    def kb(u,v,w,h,c):d.rectangle((34+u,87+v,34+u+w-1,87+v+h-1),fill=c)
+    hit=i in (2,3,4)
+    kb(-16,62,155,24,'#5d6372');kb(-16,62,155,3,'#9aa1af')
+    for row in range(2):
+     for k in range(8):kb(23+k*14,67+row*9,11,6,'#8a91a0')
+    press=3 if hit else 0
+    face,edge=('#55e3db','#ffffff') if hit else ('#c0c6cf','#e3e7ee')
+    # Narrow stem on top at the outer (left) side, wide row below.
+    kb(-12,65+press,14,9,face);kb(-12,74+press,30,8-press,face)
+    kb(-12,65+press,14,2,edge);kb(2,74+press,16,2,edge)
+    hx,hy=[(-23,14),(-15,-26),(3,60+press),(3,60+press),(3,60+press),(-15,28),(-19,42),(-17,48)][i]
+    d.line((34-5,y+30,34+hx,87+hy),C,15)
+    kb(hx-9,hy-8,19,17,C)
+    if i==1:
+     for k in range(3):kb(-9,-34+k*8,6,3,W)
+    if i in (2,3):
+     for u,v,w,h in [(-16,52,4,9),(22,52,4,9),(-25,62,8,3),(23,62,8,3)]:kb(u,v,w,h,'#ffbf43' if i==2 else W)
    if r==5:
     # Both palms and the parcel share an anchor, including the settling motion.
     top=45+[0,1,1,0,0,1,1,0][i]
@@ -222,8 +259,8 @@ for index,style in enumerate([0,1,2,5]):
    sheet.paste(f,(192*i,208*(r+9)))
  sheet.save(ASSETS / f"{index}.png")
 
-mix=Image.new("RGBA",(1536,4368))
-for r,idx in enumerate([0,3,3,0,0,0,2,1,3,1,2,2,2,1,1,3,2,2,1,1,0]):
+mix=Image.new("RGBA",(1536,4576))
+for r,idx in enumerate([0,3,3,4,0,0,2,1,3,1,2,2,2,4,1,3,2,2,1,1,0,4]):
  with Image.open(ASSETS / f"{idx}.png") as atlas:
   mix.paste(atlas.crop((0,r*208,1536,r*208+208)),(0,r*208))
-mix.save(ASSETS / "4.png")
+mix.save(ASSETS / "5.png")

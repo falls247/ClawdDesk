@@ -13,10 +13,11 @@ const (
 	progress
 	busy
 	party
+	enter
 )
 
 func init() {
-	for _, v := range []int64{105, 270, 360, 105, 140, 140, 115, 140, 275, 150, 145, 150} {
+	for _, v := range []int64{105, 270, 360, 105, 140, 140, 115, 140, 275, 150, 145, 150, 90} {
 		counts = append(counts, 8)
 		periods = append(periods, v)
 	}
@@ -28,7 +29,45 @@ type signals struct {
 	result int
 	until  int64
 	asleep bool
+	keys   strikes
 }
+
+// strikes shows one Enter hit per press. Frame 1 is the wind-up, frame 2 the hit.
+// A press during playback is queued; once the current hit has shown, the
+// recovery is skipped and the animation rewinds to the wind-up for the next one.
+type strikes struct {
+	start  int64
+	queued int
+}
+
+func (k *strikes) press(t int64) {
+	// Past the hit with nothing queued: skip the recovery and wind up now.
+	if t >= k.end() || (k.queued == 0 && k.frame(t) > 2) {
+		k.start = t - periods[enter] // begin at the wind-up, no idle frame
+		k.queued = 0
+	} else if k.queued < 8 {
+		k.queued++
+	}
+}
+func (k *strikes) frame(t int64) int {
+	p := periods[enter]
+	f := int((t - k.start) / p)
+	for k.queued > 0 && f > 2 {
+		k.queued--
+		k.start += 2 * p
+		f = int((t - k.start) / p)
+	}
+	return f
+}
+func (k *strikes) end() int64 {
+	if k.start == 0 && k.queued == 0 {
+		return 0
+	}
+	return k.start + int64(8+2*k.queued)*periods[enter]
+}
+
+// hit plays one Enter strike. Completion and failure effects stay on top.
+func (s *signals) hit(t int64) { s.keys.press(t) }
 
 func (s *signals) event(kind, id uintptr, t int64) {
 	if s.jobs == nil {
@@ -74,6 +113,9 @@ func (s *signals) pick(t, idle int64, hour int, fast, hot, copying bool) int {
 	if s.until > t {
 		return s.result
 	}
+	if s.keys.end() > t {
+		return enter
+	}
 	if s.asleep && idle < 300000 {
 		s.asleep = false
 		return wake
@@ -92,7 +134,7 @@ func (s *signals) pick(t, idle int64, hour int, fast, hot, copying bool) int {
 	}
 	if idle >= 300000 {
 		s.asleep = true
-		if idle >= 900000 {
+		if idle >= 600000 {
 			return sleep
 		}
 		return nap

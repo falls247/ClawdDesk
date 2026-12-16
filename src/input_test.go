@@ -49,3 +49,25 @@ func TestRepeatedClicks(t *testing.T) {
 		}
 	}
 }
+func TestEnterOnly(t *testing.T) {
+	var e enterKey
+	for _, v := range []struct {
+		vkey, flags uint16
+		want        bool
+	}{{0x41, 0, false}, {0x0D, 0, true}, {0x0D, 0, false}, {0x0D, 1, false}, {0x20, 0, false}, {0x0D, 2, true}, {0x0D, 3, false}} {
+		if e.press(v.vkey, v.flags) != v.want {
+			t.Fatal(v)
+		}
+	}
+}
+func TestOwnKeys(t *testing.T) {
+	for _, v := range []struct {
+		vkey          uint16
+		enter, arrows bool
+		want          bool
+	}{{0x0D, true, false, true}, {0x0D, false, true, false}, {0x25, false, true, true}, {0x28, true, false, false}, {0x41, true, true, false}} {
+		if ownKey(v.vkey, v.enter, v.arrows) != v.want {
+			t.Fatal(v)
+		}
+	}
+}

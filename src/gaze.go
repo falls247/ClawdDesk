@@ -49,6 +49,24 @@ func (g *gaze) wheel(flags uint16, delta int16, t int64) {
 	default:
 		return
 	}
+	g.aim(p, t)
+}
+
+// arrow maps only the four arrow keys to the same gaze as the matching wheel direction.
+func arrow(vkey uint16) (point, bool) {
+	switch vkey {
+	case 0x25:
+		return point{X: -14}, true
+	case 0x26:
+		return point{Y: -12}, true
+	case 0x27:
+		return point{X: 14}, true
+	case 0x28:
+		return point{Y: 12}, true
+	}
+	return point{}, false
+}
+func (g *gaze) aim(p point, t int64) {
 	old, on := g.offset(t)
 	if !on || g.to != p || t-g.last >= 420 {
 		g.from = old
