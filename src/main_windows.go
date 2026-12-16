@@ -119,7 +119,7 @@ func resize() {
 }
 func visual(t int64) (int, int, point) {
 	f := frame(t)
-	if p, active := eyes.offset(t); active && !held && !c.NoScroll && !c.Quiet && (m.row == 0 || auto != 0 && m.row != party && m.row != 5) {
+	if p, active := eyes.offset(t); active && !held && !c.Quiet && (m.row == 0 || auto != 0 && m.row != party && m.row != 5 && m.row != enter) {
 		return 10000 + int(p.X+16)*40 + int(p.Y+16), 0, p
 	}
 	return m.row*8 + f, f, point{}
@@ -238,6 +238,7 @@ func menu() {
 	add(a, 66, label, !c.NoDrag)
 	add(a, 69, "Enterキー（Enterのみ判定）", !c.NoEnter)
 	add(a, 68, "スクロール方向に視線を動かす", !c.NoScroll)
+	add(a, 70, "矢印キーの方向に視線を動かす", !c.NoArrow)
 	add(a, 65, "作業中の通知をリセット", false)
 	a = sub("衣装")
 	for i, s := range names {
@@ -279,7 +280,11 @@ func menu() {
 		listenKeys()
 	case id == 69:
 		c.NoEnter = !c.NoEnter
-		sig.strike = 0
+		sig.keys = strikes{}
+		listenKeys()
+	case id == 70:
+		c.NoArrow = !c.NoArrow
+		eyes = gaze{}
 		listenKeys()
 	case id == 68:
 		c.NoScroll = !c.NoScroll

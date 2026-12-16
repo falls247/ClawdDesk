@@ -52,12 +52,36 @@ func TestGestures(t *testing.T) {
 func TestEnterStrike(t *testing.T) {
 	var s signals
 	s.hit(0)
-	if s.pick(1, 0, 12, true, false, false) != enter || s.pick(720, 0, 12, true, false, false) != typing {
+	if s.keys.frame(0) != 1 || s.pick(1, 0, 12, true, false, false) != enter || s.pick(630, 0, 12, true, false, false) != typing {
 		t.Fatal(s)
 	}
 	s.event(2, 1, 1000)
 	s.hit(1100)
 	if s.pick(1200, 0, 12, false, false, false) != party {
 		t.Fatal(s)
+	}
+}
+func TestEnterMash(t *testing.T) {
+	for _, step := range []int64{10, 30, 50} {
+		var k strikes
+		hits, last := 0, -1
+		presses := []int64{1000, 1040, 1080, 1500, 1830, 1900}
+		for ts := int64(1000); ts < 3000; ts += step {
+			for len(presses) > 0 && presses[0] <= ts {
+				k.press(presses[0])
+				presses = presses[1:]
+			}
+			if ts >= k.end() {
+				continue
+			}
+			f := k.frame(ts)
+			if f == 2 && last != 2 {
+				hits++
+			}
+			last = f
+		}
+		if hits != 6 {
+			t.Fatal(step, hits)
+		}
 	}
 }

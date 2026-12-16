@@ -84,6 +84,9 @@ func notify(other uintptr) bool {
 	return true
 }
 func frame(t int64) int {
+	if !held && auto == enter && m.row == enter && !c.Quiet {
+		return sig.keys.frame(t) % counts[enter]
+	}
 	if !held && auto != 0 && auto == m.row && !c.Quiet {
 		return int((t-m.start)/periods[m.row]) % counts[m.row]
 	}

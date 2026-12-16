@@ -90,3 +90,23 @@ func TestEyeFrames(t *testing.T) {
 		}
 	}
 }
+func TestArrowGaze(t *testing.T) {
+	for _, v := range []struct {
+		vkey  uint16
+		flags uint16
+		delta int16
+	}{{0x26, 1024, 120}, {0x28, 1024, -120}, {0x27, 2048, 1}, {0x25, 2048, -1}} {
+		var a, w gaze
+		p, ok := arrow(v.vkey)
+		a.aim(p, 0)
+		w.wheel(v.flags, v.delta, 0)
+		if !ok || a != w {
+			t.Fatal(v, a, w)
+		}
+	}
+	for _, k := range []uint16{0x0D, 0x41, 0x24, 0x22, 0} {
+		if _, ok := arrow(k); ok {
+			t.Fatal(k)
+		}
+	}
+}

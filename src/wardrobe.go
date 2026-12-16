@@ -8,7 +8,7 @@ type config struct {
 	Scale, Skin                              int
 	Quiet, NoDrag, Through, NoScroll         bool
 	NoInput, NoCopy, NoCPU, NoNight, NoAgent bool
-	NoEnter                                  bool
+	NoEnter, NoArrow                         bool
 }
 
 var names = []string{"デフォルト（衣装なし）", "工事作業員", "魔法使い", "探検家", "筋トレ", "Mix（自動着せ替え）"}

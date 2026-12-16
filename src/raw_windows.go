@@ -23,7 +23,7 @@ func resetWatch() {
 	watch = observer{}
 }
 func listenKeys() {
-	want := !hidden && !c.Quiet && (!c.NoInput || !c.NoEnter)
+	want := !hidden && !c.Quiet && (!c.NoInput || !c.NoEnter || !c.NoArrow)
 	if !want || c.NoInput {
 		keys = cadence{}
 	}
@@ -76,15 +76,30 @@ func observe(lp uintptr) {
 	if kind != 0 {
 		if keyboard && !c.Quiet {
 			t := now()
-			if !c.NoInput {
+			var vkey, flags uint16
+			ok := false
+			if kind == 1 && (!c.NoEnter || !c.NoArrow) {
+				vkey, flags, ok = keyPacket(lp)
+			}
+			// Enter has its own strike, so mashing it must not start typing.
+			if !c.NoInput && !(ok && !c.NoEnter && vkey == 0x0D) {
 				keys.notice(kind, t)
 			}
-			if kind == 1 && !c.NoEnter && enterPressed(lp) {
-				sig.hit(t)
-				// Start (or restart) now unless a manual action owns the pet.
-				if !held && (m.row == 0 || auto != 0) {
-					m.set(enter, t)
-					auto = enter
+			if ok {
+				if !c.NoEnter && enterState.press(vkey, flags) {
+					sig.hit(t)
+					// Start (or restart) now unless a manual action owns the pet.
+					if !held && (m.row == 0 || auto != 0) {
+						if m.row != enter {
+							m.set(enter, t)
+						}
+						auto = enter
+					}
+				}
+				if !c.NoArrow && !held && direct.tracker.button == 0 && flags&1 == 0 {
+					if p, hit := arrow(vkey); hit {
+						eyes.aim(p, t)
+					}
 				}
 			}
 		}
@@ -133,15 +148,16 @@ func observe(lp uintptr) {
 	}
 }
 
-// enterPressed reads RAWKEYBOARD only to compare VKey with VK_RETURN.
-// Windows x64: 24 byte header, Flags at offset 26, VKey at offset 30.
-func enterPressed(lp uintptr) bool {
+// keyPacket reads RAWKEYBOARD only so the caller can compare VKey with Enter and
+// the four arrow keys. Windows x64: 24 byte header, Flags at offset 26, VKey at offset 30.
+// MakeCode and Message are discarded; nothing is stored or forwarded.
+func keyPacket(lp uintptr) (vkey, flags uint16, ok bool) {
 	var packet [5]uint64
 	n := uint32(unsafe.Sizeof(packet))
-	ok := ui("GetRawInputData", lp, 0x10000003, uintptr(unsafe.Pointer(&packet)), uintptr(unsafe.Pointer(&n)), 24) == 40 && uint32(packet[0]) == 1
-	flags, vkey := uint16(packet[3]>>16), uint16(packet[3]>>48)
+	ok = ui("GetRawInputData", lp, 0x10000003, uintptr(unsafe.Pointer(&packet)), uintptr(unsafe.Pointer(&n)), 24) == 40 && uint32(packet[0]) == 1
+	flags, vkey = uint16(packet[3]>>16), uint16(packet[3]>>48)
 	packet = [5]uint64{}
-	return ok && enterState.press(vkey, flags)
+	return
 }
 
 var direct localDrag
