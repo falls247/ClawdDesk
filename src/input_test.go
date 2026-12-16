@@ -49,3 +49,14 @@ func TestRepeatedClicks(t *testing.T) {
 		}
 	}
 }
+func TestEnterOnly(t *testing.T) {
+	var e enterKey
+	for _, v := range []struct {
+		vkey, flags uint16
+		want        bool
+	}{{0x41, 0, false}, {0x0D, 0, true}, {0x0D, 0, false}, {0x0D, 1, false}, {0x20, 0, false}, {0x0D, 2, true}, {0x0D, 3, false}} {
+		if e.press(v.vkey, v.flags) != v.want {
+			t.Fatal(v)
+		}
+	}
+}

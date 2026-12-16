@@ -12,6 +12,7 @@ var eyes gaze
 var watch observer
 var taps gesture
 var receiving, failed, keyboard, keyboardFailed bool
+var enterState enterKey
 
 func resetWatch() {
 	if held {
@@ -22,9 +23,12 @@ func resetWatch() {
 	watch = observer{}
 }
 func listenKeys() {
-	want := !hidden && !c.Quiet && !c.NoInput
-	if !want {
+	want := !hidden && !c.Quiet && (!c.NoInput || !c.NoEnter)
+	if !want || c.NoInput {
 		keys = cadence{}
+	}
+	if !want || c.NoEnter {
+		enterState = enterKey{}
 	}
 	if want == keyboard {
 		return
@@ -70,8 +74,19 @@ func observe(lp uintptr) {
 	}
 	kind := uint32(header[0])
 	if kind != 0 {
-		if keyboard && !c.NoInput && !c.Quiet {
-			keys.notice(kind, now())
+		if keyboard && !c.Quiet {
+			t := now()
+			if !c.NoInput {
+				keys.notice(kind, t)
+			}
+			if kind == 1 && !c.NoEnter && enterPressed(lp) {
+				sig.hit(t)
+				// Start (or restart) now unless a manual action owns the pet.
+				if !held && (m.row == 0 || auto != 0) {
+					m.set(enter, t)
+					auto = enter
+				}
+			}
 		}
 		return
 	}
@@ -116,6 +131,17 @@ func observe(lp uintptr) {
 		auto = 0
 		render()
 	}
+}
+
+// enterPressed reads RAWKEYBOARD only to compare VKey with VK_RETURN.
+// Windows x64: 24 byte header, Flags at offset 26, VKey at offset 30.
+func enterPressed(lp uintptr) bool {
+	var packet [5]uint64
+	n := uint32(unsafe.Sizeof(packet))
+	ok := ui("GetRawInputData", lp, 0x10000003, uintptr(unsafe.Pointer(&packet)), uintptr(unsafe.Pointer(&n)), 24) == 40 && uint32(packet[0]) == 1
+	flags, vkey := uint16(packet[3]>>16), uint16(packet[3]>>48)
+	packet = [5]uint64{}
+	return ok && enterState.press(vkey, flags)
 }
 
 var direct localDrag

@@ -37,10 +37,10 @@ func TestSheets(t *testing.T) {
 							if rgb == 0xec434e {
 								scarf = true
 							}
-							if i >= 1 && i <= 3 && rgb == []int{0, 0xffda70, 0x49418c, 0x525978}[i] {
+							if i >= 1 && i <= 4 && rgb == []int{0, 0xffda70, 0x49418c, 0x525978, 0xfdfdfd}[i] {
 								hat = true
 							}
-							if i == 0 && (rgb == 0xffda70 || rgb == 0x49418c || rgb == 0x525978 || rgb == 0xec434e || rgb == 0x6259ac) {
+							if i == 0 && (rgb == 0xffda70 || rgb == 0x49418c || rgb == 0x525978 || rgb == 0xec434e || rgb == 0x6259ac || rgb == 0xfdfdfd) {
 								t.Fatalf("unexpected outfit %d %d", r, j)
 							}
 
@@ -48,7 +48,7 @@ func TestSheets(t *testing.T) {
 						}
 					}
 				}
-				if j < n && ((i >= 1 && i <= 3 && !hat) || (i == 3 && !scarf)) {
+				if j < n && ((i >= 1 && i <= 4 && !hat) || (i == 3 && !scarf)) {
 					t.Fatalf("outfit %d missing on row %d frame %d", i, r, j)
 				}
 				if visible != (j < n) {

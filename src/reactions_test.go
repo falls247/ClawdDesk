@@ -10,7 +10,7 @@ func TestEvents(t *testing.T) {
 		fast, hot, copying bool
 		want               int
 	}{
-		{0, 12, true, false, false, typing}, {1, 12, false, true, false, sweat}, {1, 12, false, false, true, carry}, {0, 23, false, false, false, night}, {299999, 5, false, false, false, 0}, {300000, 10, false, false, false, nap}, {900000, 10, false, false, false, sleep}, {0, 10, false, false, false, wake}, {0, 10, false, false, false, 0}} {
+		{0, 12, true, false, false, typing}, {1, 12, false, true, false, sweat}, {1, 12, false, false, true, carry}, {0, 23, false, false, false, night}, {299999, 5, false, false, false, 0}, {300000, 10, false, false, false, nap}, {599999, 10, false, false, false, nap}, {600000, 10, false, false, false, sleep}, {0, 10, false, false, false, wake}, {0, 10, false, false, false, 0}} {
 		if got := s.pick(10, v.idle, v.hour, v.fast, v.hot, v.copying); got != v.want {
 			t.Fatal(got, v)
 		}
@@ -47,5 +47,17 @@ func TestGestures(t *testing.T) {
 	}
 	if !g.violent {
 		t.Fatal()
+	}
+}
+func TestEnterStrike(t *testing.T) {
+	var s signals
+	s.hit(0)
+	if s.pick(1, 0, 12, true, false, false) != enter || s.pick(720, 0, 12, true, false, false) != typing {
+		t.Fatal(s)
+	}
+	s.event(2, 1, 1000)
+	s.hit(1100)
+	if s.pick(1200, 0, 12, false, false, false) != party {
+		t.Fatal(s)
 	}
 }

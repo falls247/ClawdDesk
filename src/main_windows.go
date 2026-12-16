@@ -236,6 +236,7 @@ func menu() {
 		label += " ※登録失敗"
 	}
 	add(a, 66, label, !c.NoDrag)
+	add(a, 69, "Enterキー（Enterのみ判定）", !c.NoEnter)
 	add(a, 68, "スクロール方向に視線を動かす", !c.NoScroll)
 	add(a, 65, "作業中の通知をリセット", false)
 	a = sub("衣装")
@@ -251,7 +252,7 @@ func menu() {
 		add(a, uintptr(30+i), s, false)
 	}
 	a = sub("追加アクション")
-	for i, label := range []string{"タイピング", "居眠り", "熟睡", "飛び起きる", "汗", "荷物運び", "怒る", "目が回る", "夜ふかし", "進捗", "エージェント作業", "完了"} {
+	for i, label := range []string{"タイピング", "居眠り", "熟睡", "飛び起きる", "汗", "荷物運び", "怒る", "目が回る", "夜ふかし", "進捗", "エージェント作業", "完了", "Enterキー"} {
 		add(a, uintptr(39+i), label, false)
 	}
 	ui("AppendMenuW", main, 0x800, 0, 0)
@@ -275,6 +276,10 @@ func menu() {
 		ui("SetWindowLongPtrW", win, ^uintptr(19), overlayStyle())
 		ui("SetWindowPos", win, 0, 0, 0, 0, 0, 0x37)
 	case id == 67:
+		listenKeys()
+	case id == 69:
+		c.NoEnter = !c.NoEnter
+		sig.strike = 0
 		listenKeys()
 	case id == 68:
 		c.NoScroll = !c.NoScroll
@@ -319,7 +324,7 @@ func menu() {
 		case 65:
 			sig = signals{}
 		}
-	case id >= 30 && id <= 50:
+	case id >= 30 && id <= 51:
 		show(true)
 		m.set(int(id)-30, now())
 	}

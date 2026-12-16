@@ -13,10 +13,11 @@ const (
 	progress
 	busy
 	party
+	enter
 )
 
 func init() {
-	for _, v := range []int64{105, 270, 360, 105, 140, 140, 115, 140, 275, 150, 145, 150} {
+	for _, v := range []int64{105, 270, 360, 105, 140, 140, 115, 140, 275, 150, 145, 150, 90} {
 		counts = append(counts, 8)
 		periods = append(periods, v)
 	}
@@ -28,7 +29,11 @@ type signals struct {
 	result int
 	until  int64
 	asleep bool
+	strike int64
 }
+
+// hit plays one Enter strike. Completion and failure effects stay on top.
+func (s *signals) hit(t int64) { s.strike = t + 8*periods[enter] }
 
 func (s *signals) event(kind, id uintptr, t int64) {
 	if s.jobs == nil {
@@ -74,6 +79,9 @@ func (s *signals) pick(t, idle int64, hour int, fast, hot, copying bool) int {
 	if s.until > t {
 		return s.result
 	}
+	if s.strike > t {
+		return enter
+	}
 	if s.asleep && idle < 300000 {
 		s.asleep = false
 		return wake
@@ -92,7 +100,7 @@ func (s *signals) pick(t, idle int64, hour int, fast, hot, copying bool) int {
 	}
 	if idle >= 300000 {
 		s.asleep = true
-		if idle >= 900000 {
+		if idle >= 600000 {
 			return sleep
 		}
 		return nap

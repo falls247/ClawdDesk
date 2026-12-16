@@ -8,15 +8,15 @@ OUT = ROOT / 'media' / 'demo.gif'
 W, H, SCALE = 192, 208, 2  # フレームサイズと縮小率
 BG = '#171820'
 
-# motion.go の counts/periods と reactions.go の init() に対応（行 0〜20）
-COUNTS = [6, 8, 8, 4, 5, 8, 6, 6, 6] + [8] * 12
+# motion.go の counts/periods と reactions.go の init() に対応（行 0〜21）
+COUNTS = [6, 8, 8, 4, 5, 8, 6, 6, 6] + [8] * 13
 PERIODS = [290, 82, 82, 145, 125, 140, 220, 155, 180,
-           105, 270, 360, 105, 140, 140, 115, 140, 275, 150, 145, 150]
-# 通常待機, タイピング, エージェント作業, 完了, 荷物運び, 汗, 怒り, 目回し, 夜間, 居眠り
-SEQUENCE = [0, 9, 19, 20, 14, 13, 15, 16, 17, 10]
+           105, 270, 360, 105, 140, 140, 115, 140, 275, 150, 145, 150, 90]
+# 通常待機, タイピング, Enterキー, エージェント作業, 完了, 荷物運び, 汗, 怒り, 目回し, 夜間, 居眠り
+SEQUENCE = [0, 9, 21, 19, 20, 14, 13, 15, 16, 17, 10]
 SHOW_MS = 1600  # 1動作あたりの表示時間
 
-sheets = [Image.open(ASSETS / f'{i}.png').convert('RGBA') for i in range(4)]
+sheets = [Image.open(ASSETS / f'{i}.png').convert('RGBA') for i in range(5)]
 cw, ch = W // SCALE, H // SCALE
 frames, durations = [], []
 for row in SEQUENCE:
