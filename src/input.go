@@ -34,6 +34,12 @@ func (e *enterKey) press(vkey, flags uint16) bool {
 	e.down = true
 	return fresh
 }
+
+// ownKey reports keys that have their own reaction and must not count as typing.
+func ownKey(vkey uint16, enter, arrows bool) bool {
+	_, isArrow := arrow(vkey)
+	return (enter && vkey == 0x0D) || (arrows && isArrow)
+}
 func (m *motion) clickAt(g *gesture, t int64, local bool) bool {
 	if m.row == angry && t < m.angryUntil {
 		m.angryUntil = t + 3000

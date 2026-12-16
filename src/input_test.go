@@ -60,3 +60,14 @@ func TestEnterOnly(t *testing.T) {
 		}
 	}
 }
+func TestOwnKeys(t *testing.T) {
+	for _, v := range []struct {
+		vkey          uint16
+		enter, arrows bool
+		want          bool
+	}{{0x0D, true, false, true}, {0x0D, false, true, false}, {0x25, false, true, true}, {0x28, true, false, false}, {0x41, true, true, false}} {
+		if ownKey(v.vkey, v.enter, v.arrows) != v.want {
+			t.Fatal(v)
+		}
+	}
+}

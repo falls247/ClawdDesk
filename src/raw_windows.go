@@ -81,8 +81,8 @@ func observe(lp uintptr) {
 			if kind == 1 && (!c.NoEnter || !c.NoArrow) {
 				vkey, flags, ok = keyPacket(lp)
 			}
-			// Enter has its own strike, so mashing it must not start typing.
-			if !c.NoInput && !(ok && !c.NoEnter && vkey == 0x0D) {
+			// Enter and arrow keys have their own reactions, so mashing them must not start typing.
+			if !c.NoInput && !(ok && ownKey(vkey, !c.NoEnter, !c.NoArrow)) {
 				keys.notice(kind, t)
 			}
 			if ok {
