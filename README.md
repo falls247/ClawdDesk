@@ -2,8 +2,10 @@
 
 Windows 11 x64 向けデスクトップペット。
 
+![Clawd Desk のアニメーション例（左から衣装なし・工事作業員・魔法使い・探検家）](media/demo.gif)
+
 - ZIPを展開し `ClawdDesk.exe` を通常権限で実行。インストール不要。初回はポインターのある画面の右下に表示。
-- 署名なし。組織の端末では社内ルールに従うこと。外部通信、管理者権限、自動起動登録なし。
+- 外部通信、管理者権限、自動起動登録なし。
 
 ## 操作
 
@@ -107,7 +109,8 @@ go build -buildvcs=false -trimpath -ldflags="-H windowsgui -s -w" -o ClawdDesk.e
 - `src/` — 本体（`package main`、Windows専用は `*_windows.go`、テストは `*_test.go`）。
 - `src/assets/` — スプライトシート（`0`〜`4.png`）とトレイアイコン。`go:embed` の都合で `src/` 直下に置く。
 - `hooks.py` / `test_hooks.py` — CLI連携フック。`ClawdDesk.exe` と同じフォルダーに置く前提。
-- `tools/` — 開発用スクリプト（要Pillow、`src/assets/` を読み書き）。`sprites.py` はスプライト生成、`preview.py` `carry_preview.py` はプレビュー画像生成。生成物はリポジトリの1階層上へ出力。
+- `tools/` — 開発用スクリプト（要Pillow、`src/assets/` を読み書き）。`sprites.py` はスプライト生成、`preview.py` `carry_preview.py` はプレビュー画像生成。生成物はリポジトリの1階層上へ出力。`readme_gif.py` はREADME用の `media/demo.gif` を生成。
+- `media/` — README用の画像（配布ZIPの対象外）。
 - `scripts/test.sh` — テスト・vet・ビルドを一括実行し、`release/ClawdDesk.exe` を出力。
 - `scripts/package.py` — `release/` に配布ZIPを作成（`test.sh` の後に実行）。
 - `release/` — ビルド成果物の出力先（配布ZIPの対象外）。

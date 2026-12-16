@@ -1,0 +1,57 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 概要
+
+Windows 11 x64 向けデスクトップペット（Go、外部依存なし、cgo なし）。Win32 API を `syscall.LazyDLL` で直接呼ぶ単一 EXE。任意で `hooks.py` が Claude Code / Codex CLI のフックから `ClawdDesk.exe --event ...` を呼び、作業状態をペットに反映する。ユーザー向け仕様は `README.md`（日本語）にあり、挙動を変えたら README の該当節も更新する（README は配布 ZIP に同梱される）。
+
+## コマンド
+
+リポジトリのルートで実行。`-buildvcs=false` が必須。
+
+```sh
+go test -buildvcs=false ./...                       # 全 Go テスト
+go test -buildvcs=false ./src -run TestSheets -v     # 単一テスト
+python test_hooks.py                                 # hooks.py のテスト（unittest ではなく素のスクリプト）
+GOOS=windows GOARCH=amd64 go vet -buildvcs=false ./...
+go build -buildvcs=false -trimpath -ldflags="-H windowsgui -s -w" -o ClawdDesk.exe ./src
+bash scripts/test.sh      # テスト→vet→ビルドを一括実行し release/ClawdDesk.exe を出力
+python scripts/package.py # release/ に配布 ZIP を作成（test.sh の後）。版数は package.py の VERSION
+```
+
+- スプライト再生成: `python tools/sprites.py`（Pillow 必須）。`src/assets/0〜4.png` を上書きする。プレビュー系 (`preview.py`, `carry_preview.py`) の出力はリポジトリの 1 階層上。スプライトを変えたら `python tools/readme_gif.py` で README 用の `media/demo.gif` も再生成する（`COUNTS`/`PERIODS` は Go 側の値の写し）。
+
+## アーキテクチャ
+
+`src/` は単一の `package main`。
+
+- **プラットフォーム非依存のロジック**（`motion.go` `reactions.go` `gaze.go` `input.go` `observe.go` `direct.go` `wardrobe.go`）は Win32 を呼ばない純粋な状態機械で、時刻 `t`（起動からの ms）を引数で受け取る。テスト（`*_test.go`）はこれらだけを対象にする。新しい判定ロジックはここに置き、Win32 呼び出しから分離すること。
+- **`*_windows.go`** が OS 境界:
+  - `main_windows.go` — DLL 呼び出しヘルパー (`ui`/`call`)、グローバル状態、レイヤードウィンドウ描画 (`render`)、トレイ、メニュー、ウィンドウプロシージャ `proc`、`main`。
+  - `raw_windows.go` — Raw Input の登録/解除 (`listen`/`listenKeys`) と受信処理 (`observe`)、本体の直接ドラッグ。
+  - `sensors_windows.go` — 定期タイマーでの CPU 負荷・無操作時間・Explorer 進捗ウィンドウ検出 (`monitor`)、`--event` 引数処理 (`notify`)、フレーム決定 (`frame`)。
+- **単一インスタンスと IPC**: ウィンドウクラス名 `ClawdDesk.71D84` で既存インスタンスを `FindWindowW` で探す。2 回目の起動は `0x8002`（ホームへ戻す）を送って終了、`--event <start|done|error|end> <16進ID>` は `0x8003` を `PostMessageW` して終了。`0x8001` はトレイコールバック。`hooks.py` のセッション ID は sha256 先頭 8 桁の 16 進で、`notify` の `ParseUint(...,16,32)` と対応している。
+- **反応の優先順位**: `signals.pick`（`reactions.go`）が「完了/失敗演出 → 復帰 → タイピング → エージェント作業 → ファイルコピー → 高負荷 → 居眠り/熟睡 → 夜間 → 通常」の順で行番号を返す。手動操作（ドラッグ・クリック・ジェスチャー）は `motion` 側で優先される。
+- **スプライトシートの行 = アニメーション ID**: 各シートは 192×208 px のフレームを横 8 枚 × 21 行（1536×4368）。行 0〜8 のフレーム数/周期は `motion.go` の `counts`/`periods`、行 9〜20 は `reactions.go` の定数（`typing`〜`party`）と `init()` で追加される。行を追加・変更する場合は `tools/sprites.py`（行ごとのフレーム数リストと Mix の行→衣装対応表）、`counts`/`periods`、`TestSheets` を同時に揃える必要がある。
+- **衣装**: `0.png`=なし、`1〜3.png`=工事作業員/魔法使い/探検家、`4.png`=Mix（`sprites.py` 末尾で他シートの行を合成）。`names` の順と一致。`TestSheets` が衣装色の有無と空フレームを検証する。
+- **設定**: `%APPDATA%\ClawdDesk\settings.json` に `config` 構造体をそのまま JSON 保存。`decodeConfig`/`skinIndex` が旧版（`WardrobeVersion==0`）の衣装番号を移行する。フィールド名を変えると既存ユーザーの設定が失われるため互換性に注意。
+
+## 守ること（README の仕様に由来する不変条件）
+
+- プライバシー: Raw Input はキーボードのヘッダー種別のみ使い、キーコード・文字列を読まない（`TestMouseNeverTypes`、`observe.go` はペット位置を参照しない `TestReadOnly`）。`hooks.py` はイベント種別と短縮 ID 以外を EXE に渡さない（`test_hooks.py` が `session_id` 非漏洩を検証）。外部通信・管理者権限・自動起動登録を追加しない。
+- 非表示中・休止中・検知オフ時は Raw Input 登録を解除し、描画タイマーを止める。
+- `hooks.py` は標準 JSON のみ扱い、コメント・重複キー・シンボリックリンクの設定ファイルは変更せず中断、更新前にバックアップを作る。install を 2 回実行しても重複登録しない（冪等）こと、remove で元の内容に戻ることがテストされている。
+
+
+
+\### ユーザーからの特殊指示
+
+「～としてリリース」と指示があったら、次の作業を一括して行う（～は版。例：「0.8.8としてリリース」）。
+
+- 変更のコミット
+- PUSH、mainマージ
+- ローカルのmainでpullし、リモートと同期
+- ビルド済みexeのリリース（GitHub のリリース `v<版>`）
+
+
