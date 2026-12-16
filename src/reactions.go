@@ -1,0 +1,153 @@
+package main
+
+const (
+	typing = 9 + iota
+	nap
+	sleep
+	wake
+	sweat
+	carry
+	angry
+	dizzy
+	night
+	progress
+	busy
+	party
+)
+
+func init() {
+	for _, v := range []int64{105, 270, 360, 105, 140, 140, 115, 140, 275, 150, 145, 150} {
+		counts = append(counts, 8)
+		periods = append(periods, v)
+	}
+}
+
+type signals struct {
+	jobs   map[uintptr]int64
+	failed map[uintptr]int64
+	result int
+	until  int64
+	asleep bool
+}
+
+func (s *signals) event(kind, id uintptr, t int64) {
+	if s.jobs == nil {
+		s.jobs = map[uintptr]int64{}
+		s.failed = map[uintptr]int64{}
+	}
+	switch kind {
+	case 1:
+		if len(s.jobs) < 256 {
+			s.jobs[id] = t + 1800000
+		}
+		delete(s.failed, id)
+	case 2:
+		delete(s.jobs, id)
+		if s.failed[id] <= t {
+			s.result = party
+			s.until = t + 2400
+		}
+		delete(s.failed, id)
+	case 3:
+		delete(s.jobs, id)
+		if len(s.failed) < 256 {
+			s.failed[id] = t + 6000
+		}
+		s.result = 5
+		s.until = t + 2400
+	case 4:
+		delete(s.jobs, id)
+		delete(s.failed, id)
+	}
+}
+func (s *signals) pick(t, idle int64, hour int, fast, hot, copying bool) int {
+	for id, v := range s.jobs {
+		if v <= t {
+			delete(s.jobs, id)
+		}
+	}
+	for id, v := range s.failed {
+		if v <= t {
+			delete(s.failed, id)
+		}
+	}
+	if s.until > t {
+		return s.result
+	}
+	if s.asleep && idle < 300000 {
+		s.asleep = false
+		return wake
+	}
+	if fast {
+		return typing
+	}
+	if len(s.jobs) > 0 {
+		return busy
+	}
+	if copying {
+		return carry
+	}
+	if hot {
+		return sweat
+	}
+	if idle >= 300000 {
+		s.asleep = true
+		if idle >= 900000 {
+			return sleep
+		}
+		return nap
+	}
+
+	if hour >= 23 || hour < 5 {
+		return night
+	}
+	return 0
+}
+
+type gesture struct {
+	first, last, stamp int64
+	clicks, turns, dir int
+	distance           int32
+	violent            bool
+}
+
+func (g *gesture) click(t int64) int {
+	if t-g.first > 1500 || g.clicks == 0 {
+		g.first = t
+		g.clicks = 0
+	}
+	g.clicks++
+	if g.clicks >= 4 {
+		g.clicks = 0
+		return angry
+	}
+	return 3
+}
+func (g *gesture) move(dx int32, t int64) {
+	if t-g.stamp > 1200 {
+		g.turns = 0
+		g.dir = 0
+		g.stamp = t
+		g.distance = 0
+	}
+	if dx == 0 {
+		return
+	}
+	dir := 1
+	if dx < 0 {
+		dir = -1
+		dx = -dx
+	}
+	if dir != g.dir {
+		g.distance = 0
+		g.dir = dir
+	}
+	old := g.distance
+	g.distance += dx
+	if old < 45 && g.distance >= 45 {
+		g.turns++
+		if g.turns >= 4 {
+			g.violent = true
+		}
+	}
+}

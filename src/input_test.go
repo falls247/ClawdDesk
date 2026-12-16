@@ -1,0 +1,51 @@
+package main
+
+import "testing"
+
+func TestMouseNeverTypes(t *testing.T) {
+	var q cadence
+	for _, flags := range []uint16{1, 2, 4, 8, 0x400, 0x800, 0} {
+		for i := int64(0); i < 120; i++ {
+			q.notice(0, i*10)
+		}
+		if q.n != 0 || q.until != 0 {
+			t.Fatal(flags, q)
+		}
+	}
+	for i := int64(0); i < 5; i++ {
+		q.notice(1, i*200)
+	}
+	if q.until != 2100 {
+		t.Fatal(q)
+	}
+	for i := int64(900); i < 3000; i += 10 {
+		q.notice(0, i)
+	}
+	if q.until != 2100 {
+		t.Fatal(q)
+	}
+}
+func TestRepeatedClicks(t *testing.T) {
+	for _, local := range []bool{true, false} {
+		var g gesture
+		var m motion
+		for i := int64(0); i < 8; i++ {
+			t0 := i * 200
+			if i >= 4 {
+				m.tick(t0-50, true)
+			}
+			m.clickAt(&g, t0, local)
+			if i >= 3 && (m.row != angry || m.start != 600) {
+				t.Fatal(i, m)
+			}
+		}
+		m.tick(4399, false)
+		if m.row != angry {
+			t.Fatal(m)
+		}
+		m.tick(4400, false)
+		if m.row != 0 {
+			t.Fatal(m)
+		}
+	}
+}
