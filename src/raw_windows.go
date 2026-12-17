@@ -1,6 +1,9 @@
 package main
 
-import "unsafe"
+import (
+	"math/rand"
+	"unsafe"
+)
 
 type rawDevice struct {
 	Page, Usage uint16
@@ -87,7 +90,7 @@ func observe(lp uintptr) {
 			}
 			if ok {
 				if !c.NoEnter && enterState.press(vkey, flags) {
-					sig.hit(t)
+					sig.hit(t, extraEvery(c.NoExtra, c.ExtraEvery), rand.Intn)
 					keys.stop() // Leftover typing time must not show again after the strike.
 					// Start (or restart) now unless a manual action owns the pet.
 					if !held && (m.row == 0 || auto != 0) {

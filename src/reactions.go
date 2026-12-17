@@ -30,6 +30,7 @@ type signals struct {
 	until  int64
 	asleep bool
 	keys   strikes
+	more   encore
 }
 
 // strikes shows one Enter hit per press. Frame 1 is the wind-up, frame 2 the hit.
@@ -67,7 +68,11 @@ func (k *strikes) end() int64 {
 }
 
 // hit plays one Enter strike. Completion and failure effects stay on top.
-func (s *signals) hit(t int64) { s.keys.press(t) }
+// every and roll drive the extra action after a double Enter (see encore).
+func (s *signals) hit(t int64, every int, roll func(int) int) {
+	s.keys.press(t)
+	s.more.press(t, every, roll)
+}
 
 func (s *signals) event(kind, id uintptr, t int64) {
 	if s.jobs == nil {
@@ -115,6 +120,9 @@ func (s *signals) pick(t, idle int64, hour int, fast, hot, copying bool) int {
 	}
 	if s.keys.end() > t {
 		return enter
+	}
+	if r := s.more.pick(t); r != 0 {
+		return r
 	}
 	if s.asleep && idle < 300000 {
 		s.asleep = false

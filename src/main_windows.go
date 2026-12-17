@@ -80,7 +80,7 @@ var m motion
 var hidden, held, inMenu, installed bool
 
 var prev = -1
-var sizes = []int32{80, 112, 144, 192, 240, 288}
+var scroll zoom
 
 func now() int64    { return time.Since(start).Milliseconds() }
 func save()         { b, _ := json.Marshal(c); os.WriteFile(path, b, 0600) }
@@ -107,7 +107,7 @@ func resize() {
 		call(g, "SelectObject", dc, old)
 		call(g, "DeleteObject", bmp)
 	}
-	w = sizes[c.Scale]
+	w = c.Width
 	h = w * 13 / 12
 	hdr := [11]int32{40, w, -h, 32<<16 | 1}
 	bmp = call(g, "CreateDIBSection", dc, uintptr(unsafe.Pointer(&hdr)), 0, uintptr(unsafe.Pointer(&bits)), 0, 0)
@@ -116,6 +116,20 @@ func resize() {
 	}
 	old = call(g, "SelectObject", dc, bmp)
 	prev = -1
+}
+// setWidth changes the pet width, keeping its bottom center in place.
+func setWidth(nw int32) {
+	ow, oh := w, h
+	c.Width = fixWidth(nw)
+	for i, v := range sizes { // nearest preset, for older versions reading the file
+		if d, best := v-c.Width, sizes[c.Scale]-c.Width; d*d < best*best {
+			c.Scale = i
+		}
+	}
+	resize()
+	c.Pos.X += (ow - w) / 2
+	c.Pos.Y += oh - h
+	bound()
 }
 func visual(t int64) (int, int, point) {
 	f := frame(t)
@@ -237,6 +251,12 @@ func menu() {
 	}
 	add(a, 66, label, !c.NoDrag)
 	add(a, 69, "Enterキー（Enterのみ判定）", !c.NoEnter)
+	more := ui("CreatePopupMenu")
+	ui("AppendMenuW", a, 16, more, uintptr(unsafe.Pointer(str("Enter 2回押しの追加アクション"))))
+	every := extraEvery(c.NoExtra, c.ExtraEvery)
+	for _, n := range extraChoices(every) {
+		add(more, uintptr(100+n), extraLabel(n), n == every)
+	}
 	add(a, 68, "スクロール方向に視線を動かす", !c.NoScroll)
 	add(a, 70, "矢印キーの方向に視線を動かす", !c.NoArrow)
 	add(a, 65, "作業中の通知をリセット", false)
@@ -246,8 +266,10 @@ func menu() {
 	}
 	a = sub("サイズ")
 	for i, v := range sizes {
-		add(a, uintptr(20+i), fmt.Sprintf("%d px", v), i == c.Scale)
+		add(a, uintptr(20+i), fmt.Sprintf("%d px", v), v == c.Width)
 	}
+	ui("AppendMenuW", a, 0x800, 0, 0)
+	ui("AppendMenuW", a, 1, 0, uintptr(unsafe.Pointer(str(fmt.Sprintf("現在 %d px（Ctrl＋ホイールで変更）", c.Width)))))
 	a = sub("アクション")
 	for i, s := range []string{"待機", "右走り", "左走り", "手を振る", "ジャンプ", "失敗 ＞ ＜", "考え中", "作業中", "レビュー"} {
 		add(a, uintptr(30+i), s, false)
@@ -257,6 +279,7 @@ func menu() {
 		add(a, uintptr(39+i), label, false)
 	}
 	ui("AppendMenuW", main, 0x800, 0, 0)
+	ui("AppendMenuW", main, 1, 0, uintptr(unsafe.Pointer(str(versionLabel(version)))))
 	add(main, 9, "終了", false)
 	ui("SetForegroundWindow", win)
 	id := ui("TrackPopupMenu", main, 0x182, uintptr(p.X), uintptr(p.Y), 0, win, 0)
@@ -281,6 +304,7 @@ func menu() {
 	case id == 69:
 		c.NoEnter = !c.NoEnter
 		sig.keys = strikes{}
+		sig.more = encore{}
 		listenKeys()
 	case id == 70:
 		c.NoArrow = !c.NoArrow
@@ -306,12 +330,14 @@ func menu() {
 		prev = -1
 		show(true)
 	case id >= 20 && id < 26:
-		ow, oh := w, h
-		c.Scale = int(id) - 20
-		resize()
-		c.Pos.X += (ow - w) / 2
-		c.Pos.Y += oh - h
+		setWidth(sizes[id-20])
 		show(true)
+	case id >= 100 && id <= 100+extraMax:
+		c.NoExtra = id == 100
+		if id > 100 {
+			c.ExtraEvery = int(id) - 100
+		}
+		sig.more = encore{}
 	case id >= 60 && id <= 65:
 		switch id {
 		case 60:
@@ -370,6 +396,15 @@ func proc(hwnd, msg, wp, lp uintptr) uintptr {
 			} else {
 				updatePet(8, cursor())
 			}
+		}
+	case 0x20a: // WM_MOUSEWHEEL over the pet. Only Ctrl (MK_CONTROL) + wheel resizes.
+		if wp&8 == 0 || hidden || held || inMenu || direct.tracker.button != 0 {
+			return ui("DefWindowProcW", hwnd, msg, wp, lp)
+		}
+		if nw := scroll.wheel(c.Width, int16(wp>>16)); nw != c.Width {
+			setWidth(nw)
+			render()
+			save()
 		}
 	case 0x8004:
 		menu()
