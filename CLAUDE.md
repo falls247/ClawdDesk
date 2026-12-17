@@ -16,6 +16,7 @@ go test -buildvcs=false ./src -run TestSheets -v     # 単一テスト
 python test_hooks.py                                 # hooks.py のテスト（unittest ではなく素のスクリプト）
 GOOS=windows GOARCH=amd64 go vet -buildvcs=false ./...
 go build -buildvcs=false -trimpath -ldflags="-H windowsgui -s -w" -o ClawdDesk.exe ./src
+build.bat [package]       # Windows 用一括実行（Go テスト→vet→ビルド。package 指定で hooks テストと ZIP 作成も）
 bash scripts/test.sh      # テスト→vet→ビルドを一括実行し release/ClawdDesk.exe を出力
 python scripts/package.py # release/ に配布 ZIP を作成（test.sh の後）。版数は package.py の VERSION
 ```

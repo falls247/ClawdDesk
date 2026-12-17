@@ -1,4 +1,4 @@
-# Clawd Desk 1.0.0
+# Clawd Desk 1.0.1
 
 Windows 11 x64 向けデスクトップペット。
 
@@ -20,18 +20,13 @@ Windows 11 x64 向けデスクトップペット。
 - デバイスやリモート接続によっては検知できない場合あり。30秒間マウス通知がない場合は判定をリセット。
 - イベントのない通常待機中は約25秒ごとに動く。休止しても待機アニメは継続。非表示中は描画タイマー停止。
 - 新規起動はデフォルト（衣装なし）。工事作業員、魔法使い、探検家、筋トレ（白い鉢巻・ダンベル）は全動作で衣装を維持。Mixだけは動作ごとに自動で着せ替える。レンチやダンベルなどの小道具は動作に合わせて持ち替える。
-- 旧版のMixと継続衣装は引き継ぐ。廃止した衣装はデフォルトに切り替える。エディターの画面やファイル本文は読み取らない。
+- エディターの画面やファイル本文は読み取らない。
 - 通常のデスクトップ用。排他全画面、別の最前面ウィンドウ、別の仮想デスクトップ、ロック画面、管理者確認画面では表示保証なし。
 
 ## 設定・削除
 
 - 設定は `%APPDATA%\ClawdDesk\settings.json` に保存。位置、幅、衣装、ドラッグ反応、リアクション休止を記憶。
 - 削除時はトレイから終了し、展開フォルダーと上記設定フォルダーを削除。
-
-## 旧版からの更新
-
-- 旧版をトレイから終了してから新版を起動。旧版と設定を共有。
-- フックを導入済みの場合は同じフォルダーに上書きすると登録先が変わらない。
 - 休止中なら通知領域のアイコンを右クリックで解除。
 - 「追加アクション」で個別に試せる。「イベント設定」で不要な検知をオフにできる。
 
@@ -98,7 +93,11 @@ Windowsでは `python .\hooks.py remove both`。
 
 ## ビルド
 
-Go 1.23以上（`go.mod` の最低要件）。リリースビルドは Go 1.27.5 で作成。Windows x64 PowerShell、一般権限。リポジトリのルートで実行。
+Go 1.23以上（`go.mod` の最低要件）。リリースビルドは Go 1.27.5 で作成。Windows x64、一般権限。
+
+簡単にビルドするには、リポジトリのルートにある `build.bat` をダブルクリックするか、コマンドプロンプトで実行する。テスト・vet・ビルドを順に行い、`release\ClawdDesk.exe` を出力する。`build.bat package` とすると、さらに `hooks.py` のテスト（Python 3.9以上が必要）と配布ZIP（`release\ClawdDesk-v<版>-Windows-x64.zip`）の作成まで行う。終了時はキー入力待ちになる。
+
+手動で実行する場合はリポジトリのルートで次を実行する（PowerShell）。
 
 ```powershell
 go test -buildvcs=false ./...
@@ -113,7 +112,8 @@ go build -buildvcs=false -trimpath -ldflags="-H windowsgui -s -w" -o ClawdDesk.e
 - `hooks.py` / `test_hooks.py` — CLI連携フック。`ClawdDesk.exe` と同じフォルダーに置く前提。
 - `tools/` — 開発用スクリプト（要Pillow、`src/assets/` を読み書き）。`sprites.py` はスプライト生成、`preview.py` `carry_preview.py` はプレビュー画像生成。生成物はリポジトリの1階層上へ出力。`readme_gif.py` はREADME用の `media/demo.gif` を生成。
 - `media/` — README用の画像（配布ZIPの対象外）。
+- `build.bat` — Windows用のビルド一括実行（上記「ビルド」参照）。
 - `scripts/test.sh` — テスト・vet・ビルドを一括実行し、`release/ClawdDesk.exe` を出力。
 - `scripts/package.py` — `release/` に配布ZIPを作成（`test.sh` の後に実行）。
-- `release/` — ビルド成果物の出力先（配布ZIPの対象外）。
+- `release/` — ビルド成果物の出力先（配布ZIPの対象外）。ビルドしたEXEと配布ZIPはGitの管理対象外で、配布はGitHubのリリースで行う。
 - `Go-LICENSE.txt` — Goランタイムのライセンス。
