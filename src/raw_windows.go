@@ -88,6 +88,7 @@ func observe(lp uintptr) {
 			if ok {
 				if !c.NoEnter && enterState.press(vkey, flags) {
 					sig.hit(t)
+					keys.stop() // Leftover typing time must not show again after the strike.
 					// Start (or restart) now unless a manual action owns the pet.
 					if !held && (m.row == 0 || auto != 0) {
 						if m.row != enter {

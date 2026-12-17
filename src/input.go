@@ -18,6 +18,10 @@ func (q *cadence) notice(device uint32, t int64) {
 	}
 }
 
+// stop ends typing at an Enter press. The recent notices are dropped too, so a
+// key released just after Enter cannot restart typing once the strike ends.
+func (q *cadence) stop() { *q = cadence{} }
+
 // Only VK_RETURN is compared. The key code is neither stored nor forwarded.
 type enterKey struct{ down bool }
 

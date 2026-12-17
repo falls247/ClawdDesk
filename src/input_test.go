@@ -25,6 +25,27 @@ func TestMouseNeverTypes(t *testing.T) {
 		t.Fatal(q)
 	}
 }
+func TestEnterEndsTyping(t *testing.T) {
+	var q cadence
+	var s signals
+	for i := int64(0); i < 6; i++ {
+		q.notice(1, i*100)
+	}
+	s.hit(550)
+	q.stop()
+	q.notice(1, 600) // release of the last key after Enter
+	for ts := int64(560); ts < 2500; ts += 60 {
+		if r := s.pick(ts, 0, 12, ts < q.until, false, false); r == typing {
+			t.Fatal(ts, r)
+		}
+	}
+	for i := int64(0); i < 5; i++ {
+		q.notice(1, 2600+i*100)
+	}
+	if q.until != 4300 {
+		t.Fatal(q)
+	}
+}
 func TestRepeatedClicks(t *testing.T) {
 	for _, local := range []bool{true, false} {
 		var g gesture

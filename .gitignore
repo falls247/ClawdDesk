@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+release/diag/
+release/*.zip
+release/ClawdDesk.exe

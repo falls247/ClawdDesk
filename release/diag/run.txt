@@ -1,1 +1,0 @@
-start 2026-12-16 13:58:42 pid=34736 exe=C:\Users\J0126782\AppData\Local\Temp\clawd_run_fixed\ClawdDesk\ClawdDesk.exe
