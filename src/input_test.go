@@ -31,7 +31,7 @@ func TestEnterEndsTyping(t *testing.T) {
 	for i := int64(0); i < 6; i++ {
 		q.notice(1, i*100)
 	}
-	s.hit(550)
+	s.hit(550, 0, nil)
 	q.stop()
 	q.notice(1, 600) // release of the last key after Enter
 	for ts := int64(560); ts < 2500; ts += 60 {

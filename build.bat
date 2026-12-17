@@ -3,6 +3,7 @@ rem Build ClawdDesk.exe on Windows. Run from Explorer or a command prompt.
 rem   build.bat          Go tests, vet, build -> release\ClawdDesk.exe
 rem   build.bat package  Also run hooks tests (Python) and make the release ZIP
 rem The window waits for a key at the end so a double-click shows the result.
+rem The menu shows the version: CLAWD_VERSION if set, else "git describe --tags".
 setlocal
 cd /d "%~dp0"
 set GOFLAGS=-buildvcs=false
@@ -28,8 +29,13 @@ go vet ./...
 if errorlevel 1 goto fail
 
 echo [3/3] go build
+if not defined CLAWD_VERSION (
+  for /f "delims=" %%v in ('git describe --tags --always --dirty 2^>nul') do set CLAWD_VERSION=%%v
+)
+if not defined CLAWD_VERSION set CLAWD_VERSION=dev
+echo Version %CLAWD_VERSION%
 if not exist release mkdir release
-go build -trimpath -ldflags="-H windowsgui -s -w" -o release\ClawdDesk.exe ./src
+go build -trimpath -ldflags="-H windowsgui -s -w -X main.version=%CLAWD_VERSION%" -o release\ClawdDesk.exe ./src
 if errorlevel 1 goto fail
 echo Built release\ClawdDesk.exe
 
