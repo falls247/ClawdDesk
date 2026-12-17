@@ -1,4 +1,4 @@
-# Clawd Desk 1.0.1
+# Clawd Desk 1.1.0
 
 Windows 11 x64 向けデスクトップペット。
 
