@@ -1,22 +1,54 @@
-"""Clawd Desk v2 local hook installer and relay. Python 3.9+."""
+"""Clawd Desk local hook installer and relay. Python 3.9+."""
 import sys,os,json,hashlib,subprocess,shlex,tempfile,shutil,datetime
 from pathlib import Path
 script=Path(__file__).resolve()
-exe=script.with_name('ClawdDesk.exe')
-def event(data):
+MARK='--clawd-desk'
+LEGACY=('--clawd-desk-v2',)
+def find_exe():
+    # 配布ZIPでは同じフォルダー、リポジトリでは build.bat / scripts/test.sh の出力先 release\
+    for p in (script.with_name('ClawdDesk.exe'),script.parent/'release'/'ClawdDesk.exe'):
+        if p.is_file():return p
+    return None
+def event(data,agent='codex'):
     e=data.get("hook_event_name")
     if e=="PostToolUse":
+        # 作業中の延長（Go側の期限を更新）。Codexは明示的な失敗情報があれば失敗扱い
         result=data.get("tool_response")
-        if isinstance(result,dict) and (result.get("isError") is True or result.get("exit_code",0) not in (None,0,"0") or result.get("success") is False):
+        if agent=='codex' and isinstance(result,dict) and (result.get("isError") is True or result.get("exit_code",0) not in (None,0,"0") or result.get("success") is False):
             return "error"
-        return None
-    return {"UserPromptSubmit":"start","Stop":"done","StopFailure":"error","PostToolUseFailure":"error","SessionEnd":"end"}.get(e)
+        return "start"
+    if e=="Notification":
+        # Claude Code: 入力待ちが続いたら作業中を解除（中断時は Stop が来ないため）
+        return "end" if data.get("notification_type")=="idle_prompt" else None
+    return {"UserPromptSubmit":"start","Stop":"done","StopFailure":"error","PostToolUseFailure":"error","SessionEnd":"end","Interrupt":"end"}.get(e)
+def shield():
+    # CLI終了時の Ctrl+C 連打や端末クローズで中継が途中で殺され、作業中が残るのを防ぐ
+    import signal
+    for n in ('SIGINT','SIGBREAK','SIGHUP'):
+        if hasattr(signal,n):
+            try:signal.signal(getattr(signal,n),signal.SIG_IGN)
+            except (OSError,ValueError):pass
+    if os.name=='nt':
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetConsoleCtrlHandler(None,True)
+        except Exception:pass
 def relay(agent):
     data=json.load(sys.stdin)
-    action=event(data)
-    if not action:return
+    action=event(data,agent)
+    exe=find_exe()
+    if not action or not exe:return
     sid=hashlib.sha256((agent+str(data.get("session_id") or data.get("thread_id") or "local")).encode()).hexdigest()[:8]
     subprocess.run([str(exe),"--event",action,sid],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=3)
+def own(entry,agent):
+    if not isinstance(entry,dict) or entry.get('type')!='command':return False
+    cmd=entry.get('command','')
+    return isinstance(cmd,str) and any(cmd.endswith(' '+m+' '+agent) for m in (MARK,)+LEGACY)
+def events(agent):
+    """登録するイベントと matcher。"""
+    if agent=='claude':
+        return {'UserPromptSubmit':None,'Stop':None,'StopFailure':None,'PostToolUse':None,'PostToolUseFailure':None,'SessionEnd':None,'Notification':'idle_prompt'}
+    return {'UserPromptSubmit':None,'Stop':None,'PostToolUse':None,'SessionEnd':None,'Interrupt':None}
 def config(agent):
     if agent=='claude':return Path(os.environ.get('CLAUDE_CONFIG_DIR') or Path.home()/'.claude')/'settings.json'
     return Path(os.environ.get('CODEX_HOME') or Path.home()/'.codex')/'hooks.json'
@@ -34,22 +66,28 @@ def update(agent,install):
     original=json.dumps(obj)
     if not install and 'hooks' not in obj:return
     hooks=obj.setdefault('hooks',{})
-    args=[sys.executable,str(script),'--clawd-desk-v2',agent]
+    args=[sys.executable,str(script),MARK,agent]
     if os.name=='nt':
         if any(any(c in a for c in '%!$"\u0060&|<>^;') for a in args):raise ValueError('単純なパスに展開して実行')
         cmd=' '.join('"'+a.replace('\\','/')+'"' if ' ' in a or '(' in a or ')' in a else a.replace('\\','/') for a in args)
     else:cmd=shlex.join(args)
-    events=['UserPromptSubmit','Stop','SessionEnd']+(['StopFailure','PostToolUseFailure'] if agent=='claude' else ['PostToolUse'])
-    for e in events:
+    wanted=events(agent)
+    # 旧版（--clawd-desk-v2）や今は登録しないイベントに残った自分のフックも掃除する
+    for e in list(hooks)+[k for k in wanted if k not in hooks]:
         groups=hooks.get(e,[])
-        if not isinstance(groups,list):raise ValueError(e)
+        if not isinstance(groups,list):
+            if e in wanted:raise ValueError(e)
+            continue
         clean=[]
         for group in groups:
-            entries=group.get("hooks",[])
-            keep=[v for v in entries if not (v.get('type')=='command' and v.get('command','').endswith(' --clawd-desk-v2 '+agent))]
+            entries=group.get("hooks",[]) if isinstance(group,dict) else []
+            keep=[v for v in entries if not own(v,agent)]
             if len(keep)==len(entries):clean.append(group)
             elif keep:clean.append(dict(group,hooks=keep))
-        if install:clean.append({"hooks":[{"type":"command","command":cmd,"timeout":5}]})
+        if install and e in wanted:
+            g={"hooks":[{"type":"command","command":cmd,"timeout":5}]}
+            if wanted[e]:g={"matcher":wanted[e],**g}
+            clean.append(g)
         if clean:hooks[e]=clean
         elif groups:hooks.pop(e,None)
     if original==json.dumps(obj):print("変更なし",p);return
@@ -62,10 +100,12 @@ def update(agent,install):
     if p.exists() and p.read_bytes()!=raw:raise ValueError("設定が途中で変更されたため中断")
     os.replace(f.name,p);print("更新",p)
 if __name__=='__main__':
-    if len(sys.argv)==3 and sys.argv[1]=='--clawd-desk-v2':
+    if len(sys.argv)==3 and sys.argv[1] in (MARK,)+LEGACY:
+        shield()
         try:relay(sys.argv[2])
         except Exception:pass
     elif len(sys.argv)==3 and sys.argv[1] in ('install','remove') and sys.argv[2] in ('claude','codex','both'):
-        if sys.argv[1]=='install' and not exe.exists():raise SystemExit("ClawdDesk.exe と同じ場所で実行")
+        if sys.argv[1]=='install' and not find_exe():
+            raise SystemExit("ClawdDesk.exe が見つからない。次のどちらかに置いてから実行: "+str(script.with_name('ClawdDesk.exe'))+" / "+str(script.parent/'release'/'ClawdDesk.exe'))
         for agent in (['claude','codex'] if sys.argv[2]=='both' else [sys.argv[2]]):update(agent,sys.argv[1]=='install')
     else:print('python hooks.py install|remove claude|codex|both')

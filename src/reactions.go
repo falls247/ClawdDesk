@@ -23,6 +23,11 @@ func init() {
 	}
 }
 
+// jobTTL clears a working session that sent no further event. CLIs do not always
+// report an exit (Ctrl+C, closed terminal, killed process), so each start and each
+// tool use (hooks.py sends start on PostToolUse) extends the deadline.
+const jobTTL = 600000
+
 type signals struct {
 	jobs   map[uintptr]int64
 	failed map[uintptr]int64
@@ -82,7 +87,7 @@ func (s *signals) event(kind, id uintptr, t int64) {
 	switch kind {
 	case 1:
 		if len(s.jobs) < 256 {
-			s.jobs[id] = t + 1800000
+			s.jobs[id] = t + jobTTL
 		}
 		delete(s.failed, id)
 	case 2:
