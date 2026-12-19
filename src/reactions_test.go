@@ -34,7 +34,12 @@ func TestSessions(t *testing.T) {
 	check(3100, 5)
 	check(6000, 0)
 	s.event(1, 12, 6100)
-	check(1806101, 0)
+	s.event(1, 12, 6100+jobTTL/2) // tool use extends the deadline
+	check(6100+jobTTL+1, busy)
+	check(6100+jobTTL/2+jobTTL+1, 0) // no exit event (Ctrl+C) still clears
+	s.event(1, 7, 2*jobTTL)
+	s.event(4, 7, 2*jobTTL+10) // SessionEnd / Codex Interrupt
+	check(2*jobTTL+20, 0)
 }
 func TestGestures(t *testing.T) {
 	var g gesture

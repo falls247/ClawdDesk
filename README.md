@@ -48,6 +48,8 @@ Windows 11 x64 向けデスクトップペット。
 
 本体だけならPython不要。連携はPython 3.9以上、フック対応版とローカル実行環境が必要。利用する側だけで設定。アプリのフォルダーを移動するときは先に `remove` を実行する。
 
+フックは `hooks.py` と同じフォルダーの `ClawdDesk.exe` を呼ぶ。なければ `release\ClawdDesk.exe`（リポジトリで `build.bat` を実行したときの出力先）を呼ぶ。
+
 ### 導入
 
 Windows側は一般権限のPowerShellで展開先に移動して実行。
@@ -80,9 +82,12 @@ Windowsでは `python .\hooks.py remove both`。
 ### 動作
 
 - フックは入力JSONをローカルで処理。アプリに渡すのはイベント種別と短縮したセッション識別値のみ。外部送信・プロンプトの保存なし。フックごとにPython起動負荷あり。
-- `UserPromptSubmit` で作業開始、`Stop` で紙吹雪、`SessionEnd` で解除。Claudeの `StopFailure` と `PostToolUseFailure`、Codexの `PostToolUse` で明示的な失敗情報がある場合に ＞ ＜。
-- `Stop` は応答終了を表し、結果の正しさを保証しない。失敗の直後6秒は同一セッションの紙吹雪を抑止。中断、接続切れ、一部のエラーは通知されない。
-- 30分で作業状態を解除。残った場合は「イベント設定」からリセット。アプリ起動前のイベントは受信しない。
+- `UserPromptSubmit` で作業開始、`Stop` で紙吹雪、`SessionEnd` で解除。Codexは `Interrupt`（Ctrl+C・Escでの中断）でも解除。Claudeは中断を通知しないため、入力待ちの通知（`Notification` の `idle_prompt`、約60秒後）で解除。
+- Claudeの `StopFailure` と `PostToolUseFailure`、Codexの `PostToolUse` で明示的な失敗情報がある場合に ＞ ＜。
+- `Stop` は応答終了を表し、結果の正しさを保証しない。失敗の直後6秒は同一セッションの紙吹雪を抑止。接続切れ、一部のエラーは通知されない。
+- 最後のイベントから10分で作業状態を解除（ツール実行の `PostToolUse` ごとに延長）。端末を閉じた・プロセスを強制終了した場合もこれで戻る。残った場合は「イベント設定」からリセット。アプリ起動前のイベントは受信しない。
+- 中継は Ctrl+C を無視するため、CLI終了時に Ctrl+C を連打しても解除の通知は途中で止まらない。
+- 旧版で登録したフック（コマンド末尾が `--clawd-desk-v2`）は、新しい `hooks.py` から `install` または `remove` を実行すると自動で置き換え・削除される。再登録するまでは旧登録のままでも動作する。
 
 ### 通知の手動確認
 
@@ -112,7 +117,7 @@ go build -buildvcs=false -trimpath -ldflags="-H windowsgui -s -w -X main.version
 
 - `src/` — 本体（`package main`、Windows専用は `*_windows.go`、テストは `*_test.go`）。
 - `src/assets/` — スプライトシート（`0`〜`5.png`）とトレイアイコン。`go:embed` の都合で `src/` 直下に置く。
-- `hooks.py` / `test_hooks.py` — CLI連携フック。`ClawdDesk.exe` と同じフォルダーに置く前提。
+- `hooks.py` / `test_hooks.py` — CLI連携フック。同じフォルダーの `ClawdDesk.exe`、なければ `release\ClawdDesk.exe` を呼ぶ。
 - `tools/` — 開発用スクリプト（要Pillow、`src/assets/` を読み書き）。`sprites.py` はスプライト生成、`preview.py` `carry_preview.py` はプレビュー画像生成。生成物はリポジトリの1階層上へ出力。`readme_gif.py` はREADME用の `media/demo.gif` を生成。
 - `media/` — README用の画像（配布ZIPの対象外）。
 - `build.bat` — Windows用のビルド一括実行（上記「ビルド」参照）。

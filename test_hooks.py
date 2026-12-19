@@ -8,11 +8,36 @@ with tempfile.TemporaryDirectory(prefix='desk test ') as root:
  for a in ['codex','claude']:
   p=hooks.config(a)
   orig={'hooks':{'Stop':[{'hooks':[{'type':'command','command':'echo keep'}]}]},'other':123}
-  p.write_text(json.dumps(orig))
+  # 旧版の --clawd-desk-v2 登録（今は登録しないイベントにも残っている想定）
+  legacy=lambda:{'type':'command','command':'python C:/old/hooks.py --clawd-desk-v2 '+a}
+  seeded=json.loads(json.dumps(orig))
+  seeded['hooks']['Stop'].append({'hooks':[legacy()]})
+  seeded['hooks']['OldEvent']=[{'hooks':[legacy()]}]
+  p.write_text(json.dumps(seeded))
   hooks.update(a,True);hooks.update(a,True)
-  data=json.loads(p.read_text());assert len(data['hooks']['Stop'])==2
+  text=p.read_text();data=json.loads(text)
+  assert len(data['hooks']['Stop'])==2 and 'OldEvent' not in data['hooks'] and '-v2' not in text,text
+  assert set(data['hooks'])==set(hooks.events(a)),data['hooks'].keys()
+  assert all(g['hooks'][0]['command'].endswith(' --clawd-desk '+a) for e in hooks.events(a) for g in data['hooks'][e][-1:])
+  if a=='claude':assert data['hooks']['Notification'][0]['matcher']=='idle_prompt'
+  else:assert 'Interrupt' in data['hooks']
   hooks.update(a,False);assert json.loads(p.read_text())==orig
- for name,target in [('Stop','done'),('StopFailure','error'),('PostToolUseFailure','error'),('PostToolUse','error'),('SessionEnd','end'),('UserPromptSubmit','start')]:
-  with patch('subprocess.run') as run,patch('json.load',return_value={'session_id':'private','hook_event_name':name,'tool_response':{'exit_code':3}}):
-   hooks.relay('codex');args=run.call_args.args[0];assert args[2]==target and 'private' not in str(args)
+ cases=[('codex','Stop','done'),('codex','StopFailure','error'),('claude','PostToolUseFailure','error'),('codex','PostToolUse','error'),('claude','PostToolUse','start'),
+        ('codex','SessionEnd','end'),('codex','UserPromptSubmit','start'),('codex','Interrupt','end'),('claude','Notification','end')]
+ for agent,name,target in cases:
+  with patch('subprocess.run') as run,patch.object(hooks,'find_exe',return_value=Path('ClawdDesk.exe')),patch('json.load',return_value={'session_id':'private','hook_event_name':name,'tool_response':{'exit_code':3},'notification_type':'idle_prompt'}):
+   hooks.relay(agent);args=run.call_args.args[0];assert args[2]==target and 'private' not in str(args),(agent,name,args)
+ assert hooks.event({'hook_event_name':'PostToolUse','tool_response':{'exit_code':0}})=='start'
+ assert hooks.event({'hook_event_name':'Notification','notification_type':'permission_prompt'},'claude') is None
+ # exe が見つからなければ何もしない
+ with patch('subprocess.run') as run,patch.object(hooks,'find_exe',return_value=None),patch('json.load',return_value={'hook_event_name':'Stop'}):
+  hooks.relay('codex');assert not run.called
+ # exe は同じフォルダー優先、なければ release\ を使う
+ d=Path(root)/'repo';(d/'release').mkdir(parents=True);(d/'release'/'ClawdDesk.exe').write_bytes(b'')
+ with patch.object(hooks,'script',d/'hooks.py'):
+  assert hooks.find_exe()==d/'release'/'ClawdDesk.exe'
+  (d/'ClawdDesk.exe').write_bytes(b'');assert hooks.find_exe()==d/'ClawdDesk.exe'
+ # 中継は Ctrl+C を無視する（CLI終了時の連打で end が届かなくなるのを防ぐ）
+ code="import hooks,signal,sys;hooks.shield();sys.exit(0 if signal.getsignal(signal.SIGINT)==signal.SIG_IGN else 1)"
+ assert subprocess.run([sys.executable,'-c',code],cwd=str(Path(hooks.__file__).parent)).returncode==0
 print('hooks OK')
