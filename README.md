@@ -48,22 +48,24 @@ Windows 11 x64 向けデスクトップペット。
 
 本体だけならPython不要。連携はPython 3.9以上、フック対応版とローカル実行環境が必要。利用する側だけで設定。アプリのフォルダーを移動するときは先に `remove` を実行する。
 
-フックは `hooks.py` と同じフォルダーの `ClawdDesk.exe` を呼ぶ。なければ `release\ClawdDesk.exe`（リポジトリで `build.bat` を実行したときの出力先）を呼ぶ。
+フックは `hooks.py` と同じフォルダーの `ClawdDesk.exe` を呼ぶ。なければ `release\ClawdDesk.exe`（リポジトリで `build.bat` を実行したときの出力先）を呼ぶ。配布ZIPは展開先のフォルダー、リポジトリはルート（`release\ClawdDesk.exe` をビルドした後）で以下を実行する。
 
 ### 導入
 
-Windows側は一般権限のPowerShellで展開先に移動して実行。
+Windows側は一般権限のPowerShellで展開先（またはリポジトリのルート）に移動して実行。
 
 ```powershell
 python .\hooks.py install both
 ```
 
-WSL側はWindows上の展開先を開いて実行（Windows実行ファイルの相互運用が必要）。
+WSL側はWindows上の同じフォルダーを `/mnt/<ドライブ>/...` で開いて実行（Windows実行ファイルの相互運用が必要）。例: 展開先が `C:\Tools\ClawdDesk` なら `/mnt/c/Tools/ClawdDesk`、リポジトリが `E:\Dev\ClawdDesk` なら `/mnt/e/Dev/ClawdDesk`。
 
 ```sh
 cd /mnt/c/Tools/ClawdDesk
 python3 hooks.py install both
 ```
+
+- 「ClawdDesk.exe が見つからない」（旧版は「ClawdDesk.exe と同じ場所で実行」）と出たら、そのフォルダーに `ClawdDesk.exe` も `release/ClawdDesk.exe` もない。1.1.0 以前の `hooks.py` は同じフォルダーしか探さないため、リポジトリのルートでは必ずこの表示になる。
 
 - 片方だけなら `both` を `claude` または `codex` に変更。WSLからはWSL側設定のみ更新。
 - 既存の `~/.claude/settings.json` と `~/.codex/hooks.json` は同じ場所にバックアップしてから更新。`CLAUDE_CONFIG_DIR` と `CODEX_HOME` にも対応。

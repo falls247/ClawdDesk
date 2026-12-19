@@ -105,6 +105,7 @@ if __name__=='__main__':
         try:relay(sys.argv[2])
         except Exception:pass
     elif len(sys.argv)==3 and sys.argv[1] in ('install','remove') and sys.argv[2] in ('claude','codex','both'):
-        if sys.argv[1]=='install' and not find_exe():raise SystemExit("ClawdDesk.exe が見つからない。hooks.py と同じフォルダーか release\\ に置いてから実行")
+        if sys.argv[1]=='install' and not find_exe():
+            raise SystemExit("ClawdDesk.exe が見つからない。次のどちらかに置いてから実行: "+str(script.with_name('ClawdDesk.exe'))+" / "+str(script.parent/'release'/'ClawdDesk.exe'))
         for agent in (['claude','codex'] if sys.argv[2]=='both' else [sys.argv[2]]):update(agent,sys.argv[1]=='install')
     else:print('python hooks.py install|remove claude|codex|both')

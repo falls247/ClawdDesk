@@ -37,6 +37,10 @@ with tempfile.TemporaryDirectory(prefix='desk test ') as root:
  with patch.object(hooks,'script',d/'hooks.py'):
   assert hooks.find_exe()==d/'release'/'ClawdDesk.exe'
   (d/'ClawdDesk.exe').write_bytes(b'');assert hooks.find_exe()==d/'ClawdDesk.exe'
+ # exe がない場所での install は理由と探した場所を示して中断（設定は変更しない）
+ e=Path(root)/'empty';e.mkdir();(e/'hooks.py').write_bytes(Path(hooks.__file__).read_bytes())
+ r=subprocess.run([sys.executable,'-B',str(e/'hooks.py'),'install','codex'],capture_output=True,env=dict(os.environ,CODEX_HOME=str(e),PYTHONIOENCODING='utf-8'))
+ assert r.returncode==1 and str(e/'release'/'ClawdDesk.exe') in r.stderr.decode('utf-8') and not (e/'hooks.json').exists(),r
  # 中継は Ctrl+C を無視する（CLI終了時の連打で end が届かなくなるのを防ぐ）
  code="import hooks,signal,sys;hooks.shield();sys.exit(0 if signal.getsignal(signal.SIGINT)==signal.SIG_IGN else 1)"
  assert subprocess.run([sys.executable,'-c',code],cwd=str(Path(hooks.__file__).parent)).returncode==0
