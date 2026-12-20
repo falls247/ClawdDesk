@@ -16,7 +16,7 @@ PERIODS = [290, 82, 82, 145, 125, 140, 220, 155, 180,
 SEQUENCE = [0, 9, 21, 19, 20, 14, 13, 15, 16, 17, 10]
 SHOW_MS = 1600  # 1動作あたりの表示時間
 
-sheets = [Image.open(ASSETS / f'{i}.png').convert('RGBA') for i in range(5)]
+sheets = [Image.open(ASSETS / f'{i}.png').convert('RGBA') for i in range(6)]
 cw, ch = W // SCALE, H // SCALE
 frames, durations = [], []
 for row in SEQUENCE:
