@@ -81,7 +81,7 @@ for index,style in enumerate([0,1,2,5,6]):
   rows.append(row)
  colors=['#ffbe42','#49d8cb','#ec526f','#a18cf7']
  for r in range(13):
-  for i in range(8):
+  for i in range(6 if r==10 else 8): # busy: same 6 frames as row 7, so the lamps never rewind
    b=[0,2,4,2,0,-2,-3,-2][i];x=34;y=87-b
    f=Image.new('RGBA',(192,208));d=ImageDraw.Draw(f)
    C='#d77757';K='#100f16';W='#fff5dc';B='#343653';Y=colors[0];T=colors[1]
