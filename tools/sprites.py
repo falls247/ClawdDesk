@@ -3,7 +3,26 @@ import math
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / 'src' / 'assets'
-for index,style in enumerate([0,1,2,5,6]):
+
+def phones(d,bx,by,bw,side=False):
+ # Cyberpunk outfit: over-ear headphones with neon rings and a boom mic.
+ # No pure black here: the gaze test counts black pixels as eyes.
+ shell='#2a2d45';core='#3b3f63';neon='#ff2bd6';led='#22e8ff'
+ def R(a,b,c,e,col):d.rectangle((bx+a,by+b,bx+c,by+e),col)
+ def cup(u,v,w,h):
+  R(u,v,u+w-1,v+h-1,shell);R(u+2,v+3,u+w-3,v+h-4,neon);R(u+4,v+6,u+w-5,v+h-7,core)
+  R(u+w//2-2,v+h//2-3,u+w//2+2,v+h//2+3,led)
+ if side:
+  R(64,-11,90,-5,shell);R(68,-11,86,-10,led);R(72,-6,82,5,shell)
+  cup(66,4,23,29)
+  R(76,33,79,53,shell);R(32,50,79,53,shell);R(26,48,32,55,led)
+  return
+ R(14,-13,bw-15,-7,shell);R(22,-13,bw-23,-12,led)
+ for a,c in ((4,14),(bw-15,bw-5)):R(a,-9,c,-3,shell)
+ for a,c in ((-4,5),(bw-6,bw+3)):R(a,-5,c,8,shell)
+ cup(-13,6,17,31);cup(bw-4,6,17,31)
+ R(bw+3,37,bw+6,52,shell);R(bw-16,50,bw+3,53,shell);R(bw-20,48,bw-15,55,led)
+for index,style in enumerate([0,1,2,5,6,7]):
  C='#d77757';K='black'
  sheet=Image.new('RGBA',(1536,4576));rows=[]
  for r,n in enumerate([6,8,8,4,5,8,6,6,6]):
@@ -41,6 +60,7 @@ for index,style in enumerate([0,1,2,5,6]):
     for k in range(3):rect(47+k*13,-19-(6 if i//2==k else 0),7,7)
    if r==7:
     for k in range(5):rect(26+15*k,80,11,6,'#76daca' if k<=i else '#66544e')
+   if t==7 and r!=2:phones(d,x,y,123) # before the magnifier so the lens stays on top
    if r==8:
     m=x+99+[-6,-3,0,4,6,0][i];p=y+36
     d.line((m+12,p+12,m+30,p+30),'#38313a',8);d.ellipse((m-19,p-19,m+19,p+19),outline='#38313a',width=5)
@@ -76,6 +96,8 @@ for index,style in enumerate([0,1,2,5,6]):
    if r==6 and t!=0:
     for k in range(3):rect(45+k*14,46-(4 if i//2==k else 0),7,7,white)
    if r==2:a=ImageOps.mirror(a)
+   # The mic stays on the right even when running left.
+   if r==2 and t==7:phones(ImageDraw.Draw(a),192-x-123,y,123)
    assert 0<a.getbbox()[0] and a.getbbox()[2]<192 and a.getbbox()[1]>0 and a.getbbox()[3]<208
    row.append(a);sheet.paste(a,(192*i,208*r))
   rows.append(row)
@@ -132,7 +154,7 @@ for index,style in enumerate([0,1,2,5,6]):
       box(u-3,173,12,7)
      box(81+lean,top,99,158-top)
      for u in [89,137]:
-      box(u+lean,top+21,9,13,K)
+      box(u+lean+(style==7),top+21,9,13,K)
      # The desk stays fixed. A small follow-through at the wrist after each tap.
      box(40,172,61,8,'#7c8291')
      box(40,172,61,3,'#c0c6cf')
@@ -210,6 +232,9 @@ for index,style in enumerate([0,1,2,5,6]):
     d.rectangle((bx-2,by+4,bx+bw+1,by+12),band);d.rectangle((bx-2,by+11,bx+bw+1,by+12),'#d9dde6')
     d.rectangle((bx+bw-5,by+1,bx+bw+3,by+14),band)
     d.rectangle((bx+bw+2,by+5,bx+bw+1+L,by+8),band);d.rectangle((bx+bw+2,by+11,bx+bw+L,by+14),band)
+   if style==7 and (r<10 or r==12):
+    if r==0:phones(d,88+lean,top,99,True)
+    else:phones(d,x,y,123)
    if r==12:
     # Front view: the keyboard stays fixed. Enter is on the viewer's left, so the
     # left fist slams an L-shaped (ISO style) Enter key.
@@ -260,7 +285,7 @@ for index,style in enumerate([0,1,2,5,6]):
  sheet.save(ASSETS / f"{index}.png")
 
 mix=Image.new("RGBA",(1536,4576))
-for r,idx in enumerate([0,3,3,4,0,0,2,1,3,1,2,2,2,4,1,3,2,2,1,1,0,4]):
+for r,idx in enumerate([0,3,3,4,5,0,2,1,3,5,2,2,2,4,1,3,2,5,1,1,0,4]):
  with Image.open(ASSETS / f"{idx}.png") as atlas:
   mix.paste(atlas.crop((0,r*208,1536,r*208+208)),(0,r*208))
-mix.save(ASSETS / "5.png")
+mix.save(ASSETS / "6.png")

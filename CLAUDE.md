@@ -21,7 +21,7 @@ bash scripts/test.sh      # テスト→vet→ビルドを一括実行し releas
 python scripts/package.py # release/ に配布 ZIP を作成（test.sh の後）。版数は package.py の VERSION
 ```
 
-- スプライト再生成: `python tools/sprites.py`（Pillow 必須）。`src/assets/0〜5.png` を上書きする。プレビュー系 (`preview.py`, `carry_preview.py`) の出力はリポジトリの 1 階層上。スプライトを変えたら `python tools/readme_gif.py` で README 用の `media/demo.gif` も再生成する（`COUNTS`/`PERIODS` は Go 側の値の写し）。
+- スプライト再生成: `python tools/sprites.py`（Pillow 必須）。`src/assets/0〜6.png` を上書きする。プレビュー系 (`preview.py`, `carry_preview.py`) の出力はリポジトリの 1 階層上。スプライトを変えたら `python tools/readme_gif.py` で README 用の `media/demo.gif` も再生成する（`COUNTS`/`PERIODS` は Go 側の値の写し）。
 
 ## アーキテクチャ
 
@@ -35,7 +35,7 @@ python scripts/package.py # release/ に配布 ZIP を作成（test.sh の後）
 - **単一インスタンスと IPC**: ウィンドウクラス名 `ClawdDesk.71D84` で既存インスタンスを `FindWindowW` で探す。2 回目の起動は `0x8002`（ホームへ戻す）を送って終了、`--event <start|done|error|end> <16進ID>` は `0x8003` を `PostMessageW` して終了。`0x8001` はトレイコールバック。`hooks.py` のセッション ID は sha256 先頭 8 桁の 16 進で、`notify` の `ParseUint(...,16,32)` と対応している。
 - **反応の優先順位**: `signals.pick`（`reactions.go`）が「完了/失敗演出 → Enter 打鍵（`signals.hit`） → Enter 2 回押しの追加アクション（`encore`） → 復帰 → タイピング → エージェント作業 → ファイルコピー → 高負荷 → 居眠り/熟睡 → 夜間 → 通常」の順で行番号を返す。手動操作（ドラッグ・クリック・ジェスチャー）は `motion` 側で優先される。
 - **スプライトシートの行 = アニメーション ID**: 各シートは 192×208 px のフレームを横 8 枚 × 22 行（1536×4576）。行 0〜8 のフレーム数/周期は `motion.go` の `counts`/`periods`、行 9〜21 は `reactions.go` の定数（`typing`〜`enter`）と `init()` で追加される。行を追加・変更する場合は `tools/sprites.py`（行ごとのフレーム数リストと Mix の行→衣装対応表）、`counts`/`periods`、`TestSheets` を同時に揃える必要がある。
-- **衣装**: `0.png`=なし、`1〜4.png`=工事作業員/魔法使い/探検家/筋トレ、`5.png`=Mix（`sprites.py` 末尾で他シートの行を合成）。`names` の順と一致。`WardrobeVersion` 2 で筋トレを 4 に挿入し、v1 の Mix(4) を 5 へ移行する（`skinIndex`）。`TestSheets` が衣装色の有無と空フレームを検証する。
+- **衣装**: `0.png`=なし、`1〜5.png`=工事作業員/魔法使い/探検家/筋トレ/サイバーパンク、`6.png`=Mix（`sprites.py` 末尾で他シートの行を合成）。`names` の順と一致。`WardrobeVersion` 2 で筋トレを 4 に挿入し v1 の Mix(4) を 5 へ、3 でサイバーパンクを 5 に挿入し v2 の Mix(5) を 6 へ移行する（`skinIndex`、現行値は `wardrobeVersion`）。`TestSheets` が衣装色の有無と空フレームを検証する。サイバーパンク（`sprites.py` の `phones`）は純黒を使わない（`TestEyeFrames` が黒画素を目として数える）。
 - **Enter 2回押しの追加アクションとサイズ**: `extra.go` の `encore`（1 秒以内の 2 回押しを 1 回と数え、1/N で `extraRows` から 1 つを予約し、`signals.pick` で打鍵終了後に返す）と `zoom`（Ctrl＋ホイール、16px 刻み、`minWidth`〜`maxWidth`）。幅は `config.Width`（px）が正で、`Scale` は旧版のために最寄りのプリセット番号を残す。`version` は `-X main.version` で埋め込み、`build.bat`/`test.sh` は `CLAWD_VERSION` か `git describe` を使う。
 - **設定**: `%APPDATA%\ClawdDesk\settings.json` に `config` 構造体をそのまま JSON 保存。`decodeConfig`/`skinIndex` が旧版（`WardrobeVersion==0`）の衣装番号を移行する。フィールド名を変えると既存ユーザーの設定が失われるため互換性に注意。
 
