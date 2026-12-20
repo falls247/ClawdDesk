@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REL = ROOT / 'release'
-VERSION = '1.1.1'
+VERSION = '1.1.2'
 FILES = {
     'ClawdDesk.exe': REL / 'ClawdDesk.exe',
     'Go-LICENSE.txt': ROOT / 'Go-LICENSE.txt',

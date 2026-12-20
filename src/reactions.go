@@ -17,8 +17,14 @@ const (
 )
 
 func init() {
-	for _, v := range []int64{105, 270, 360, 105, 140, 140, 115, 140, 275, 150, 145, 150, 90} {
-		counts = append(counts, 8)
+	// busy reuses the 6-frame motion row 7 (progress lamps 1..5). Stretching it to
+	// 8 frames would replay frames 0-1 and the lamps would appear to rewind.
+	for r, v := range []int64{105, 270, 360, 105, 140, 140, 115, 140, 275, 150, 145, 150, 90} {
+		n := 8
+		if 9+r == busy {
+			n = counts[7]
+		}
+		counts = append(counts, n)
 		periods = append(periods, v)
 	}
 }

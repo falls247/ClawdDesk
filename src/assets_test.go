@@ -58,3 +58,34 @@ func TestSheets(t *testing.T) {
 		}
 	}
 }
+
+// TestBusyLamps guards issue #11: the working animation must light its five lamps
+// in order and never replay earlier frames within one loop.
+func TestBusyLamps(t *testing.T) {
+	f, e := os.Open("assets/0.png")
+	if e != nil {
+		t.Fatal(e)
+	}
+	a, e := png.Decode(f)
+	f.Close()
+	if e != nil {
+		t.Fatal(e)
+	}
+	b := a.(*image.NRGBA)
+	prev := 0
+	for j := 0; j < counts[busy]; j++ {
+		lit := 0
+		for y := 0; y < 208; y++ {
+			for x := 0; x < 192; x++ {
+				p := b.NRGBAAt(192*j+x, 208*busy+y)
+				if p.A == 255 && int(p.R)<<16|int(p.G)<<8|int(p.B) == 0x76daca {
+					lit++
+				}
+			}
+		}
+		if lit == 0 || lit < prev {
+			t.Fatalf("frame %d: lamps %d after %d", j, lit, prev)
+		}
+		prev = lit
+	}
+}
