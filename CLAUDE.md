@@ -18,7 +18,7 @@ GOOS=windows GOARCH=amd64 go vet -buildvcs=false ./...
 go build -buildvcs=false -trimpath -ldflags="-H windowsgui -s -w -X main.version=<版>" -o ClawdDesk.exe ./src  # 版はメニューに表示
 build.bat [package]       # Windows 用一括実行（Go テスト→vet→ビルド。package 指定で hooks テストと ZIP 作成も）
 bash scripts/test.sh      # テスト→vet→ビルドを一括実行し release/ClawdDesk.exe を出力
-python scripts/package.py # release/ に配布 ZIP を作成（test.sh の後）。版数は package.py の VERSION
+python scripts/package.py # release/ に配布 ZIP を作成（test.sh の後）。版数は package.py の VERSION。README の相対リンク先（media/ の画像など）も自動同梱し、欠けていれば中断
 ```
 
 - スプライト再生成: `python tools/sprites.py`（Pillow 必須）。`src/assets/0〜6.png` を上書きする。プレビュー系 (`preview.py`, `carry_preview.py`) の出力はリポジトリの 1 階層上。スプライトを変えたら `python tools/readme_gif.py` で README 用の `media/demo.gif` も再生成する（`COUNTS`/`PERIODS` は Go 側の値の写し）。
