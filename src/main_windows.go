@@ -179,6 +179,26 @@ func show(on bool) {
 		ui("SetTimer", win, 1, 50, 0)
 	}
 }
+var topCheck topGuard
+
+// keepTopmost は外部（シェル・他アプリ）に外された WS_EX_TOPMOST を戻す。
+// 外れたまま HWND_TOPMOST を指定しても無視される状態があったため、
+// 効かなければ NOTOPMOST、それでも駄目なら BOTTOM を挟んで指定し直す。
+func keepTopmost(t int64) {
+	if !topCheck.due(t) || ui("GetWindowLongPtrW", win, ^uintptr(19))&8 != 0 {
+		return
+	}
+	for _, after := range []uintptr{0, ^uintptr(1), 1} { // なし, HWND_NOTOPMOST, HWND_BOTTOM
+		if after != 0 {
+			ui("SetWindowPos", win, after, 0, 0, 0, 0, 0x13)
+		}
+		ui("SetWindowPos", win, ^uintptr(0), 0, 0, 0, 0, 0x13) // HWND_TOPMOST, NOSIZE|NOMOVE|NOACTIVATE
+		if ui("GetWindowLongPtrW", win, ^uintptr(19))&8 != 0 {
+			return
+		}
+	}
+}
+
 func addTray() {
 	installed = call(sh, "Shell_NotifyIconW", 0, uintptr(unsafe.Pointer(&tray))) != 0
 	if !installed {
@@ -453,6 +473,7 @@ func proc(hwnd, msg, wp, lp uintptr) uintptr {
 				resetWatch()
 			}
 			t := now()
+			keepTopmost(t)
 			monitor(t)
 			key, _, _ := visual(t)
 			if key != prev {
