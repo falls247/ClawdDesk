@@ -122,9 +122,9 @@ go build -buildvcs=false -trimpath -ldflags="-H windowsgui -s -w -X main.version
 - `src/assets/` — スプライトシート（`0`〜`5.png`）とトレイアイコン。`go:embed` の都合で `src/` 直下に置く。
 - `hooks.py` / `test_hooks.py` — CLI連携フック。同じフォルダーの `ClawdDesk.exe`、なければ `release\ClawdDesk.exe` を呼ぶ。
 - `tools/` — 開発用スクリプト（要Pillow、`src/assets/` を読み書き）。`sprites.py` はスプライト生成、`preview.py` `carry_preview.py` はプレビュー画像生成。生成物はリポジトリの1階層上へ出力。`readme_gif.py` はREADME用の `media/demo.gif` を生成。
-- `media/` — README用の画像（配布ZIPの対象外）。
+- `media/` — README用の画像。READMEから参照するファイルは配布ZIPにも同梱される。
 - `build.bat` — Windows用のビルド一括実行（上記「ビルド」参照）。
 - `scripts/test.sh` — テスト・vet・ビルドを一括実行し、`release/ClawdDesk.exe` を出力。
-- `scripts/package.py` — `release/` に配布ZIPを作成（`test.sh` の後に実行）。
+- `scripts/package.py` — `release/` に配布ZIPを作成（`test.sh` の後に実行）。READMEが相対パスで参照するファイル（画像など）も自動で同梱し、参照先が無ければ中断する。
 - `release/` — ビルド成果物の出力先（配布ZIPの対象外）。ビルドしたEXEと配布ZIPはGitの管理対象外で、配布はGitHubのリリースで行う。
 - `Go-LICENSE.txt` — Goランタイムのライセンス。
