@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 概要
 
-Windows 11 x64 向けデスクトップペット（Go、外部依存なし、cgo なし）。Win32 API を `syscall.LazyDLL` で直接呼ぶ単一 EXE。任意で `hooks.py` が Claude Code / Codex CLI のフックから `ClawdDesk.exe --event ...` を呼び、作業状態をペットに反映する。ユーザー向け仕様は `README.md`（日本語）にあり、挙動を変えたら README の該当節も更新する（README は配布 ZIP に同梱される）。
+Windows 11 x64 向けデスクトップペット（Go、外部依存なし、cgo なし）。Win32 API を `syscall.LazyDLL` で直接呼ぶ単一 EXE。任意で `hooks.py` が Claude Code / Codex CLI / Antigravity のフックから `ClawdDesk.exe --event ...` を呼び、作業状態をペットに反映する。ユーザー向け仕様は `README.md`（日本語）にあり、挙動を変えたら README の該当節も更新する（README は配布 ZIP に同梱される）。
 
 ## コマンド
 
@@ -59,3 +59,5 @@ python scripts/package.py # release/ に配布 ZIP を作成（test.sh の後）
 - ローカルのmainでpullし、リモートと同期
 - ビルド済みexeのリリース（GitHub のリリース `v<版>`）
 
+
+- Antigravity は `hooks.py install agy` または `install all` でグローバル設定の `clawddesk` キーを管理する。ワークスペース設定は変更しない。イベントは camelCase 入力で、通知の標準出力は `{}`。

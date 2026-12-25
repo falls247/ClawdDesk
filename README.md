@@ -45,7 +45,7 @@ Windows 11 x64 向けデスクトップペット。
 - 手動操作を優先。完了・失敗、Enterキー、Enter 2回押しの追加アクション、復帰、入力、エージェント作業、ファイル操作、高負荷、睡眠、夜間の順に判定。
 - エージェントは実際のフック通知以外に、待機演出でも工事帽などを表示する。厳密な処理状況の確認は端末で行う。
 
-## Claude Code / Codex CLI 連携（任意）
+## Claude Code / Codex CLI / Antigravity 連携（任意）
 
 本体だけならPython不要。連携はPython 3.9以上、フック対応版とローカル実行環境が必要。利用する側だけで設定。アプリのフォルダーを移動するときは先に `remove` を実行する。
 
@@ -56,20 +56,21 @@ Windows 11 x64 向けデスクトップペット。
 Windows側は一般権限のPowerShellで展開先（またはリポジトリのルート）に移動して実行。
 
 ```powershell
-python .\hooks.py install both
+python .\hooks.py install all
 ```
 
 WSL側はWindows上の同じフォルダーを `/mnt/<ドライブ>/...` で開いて実行（Windows実行ファイルの相互運用が必要）。例: 展開先が `C:\Tools\ClawdDesk` なら `/mnt/c/Tools/ClawdDesk`、リポジトリが `E:\Dev\ClawdDesk` なら `/mnt/e/Dev/ClawdDesk`。
 
 ```sh
 cd /mnt/c/Tools/ClawdDesk
-python3 hooks.py install both
+python3 hooks.py install all
 ```
 
 - 「ClawdDesk.exe が見つからない」（旧版は「ClawdDesk.exe と同じ場所で実行」）と出たら、そのフォルダーに `ClawdDesk.exe` も `release/ClawdDesk.exe` もない。1.1.0 以前の `hooks.py` は同じフォルダーしか探さないため、リポジトリのルートでは必ずこの表示になる。
 
-- 片方だけなら `both` を `claude` または `codex` に変更。WSLからはWSL側設定のみ更新。
-- 既存の `~/.claude/settings.json` と `~/.codex/hooks.json` は同じ場所にバックアップしてから更新。`CLAUDE_CONFIG_DIR` と `CODEX_HOME` にも対応。
+- 個別に選ぶなら `all` を `claude`、`codex` または `agy` に変更。WSLからはWSL側設定のみ更新。
+- 既存の `~/.claude/settings.json`、`~/.codex/hooks.json`、`~/.gemini/config/hooks.json` は同じ場所にバックアップしてから更新。`CLAUDE_CONFIG_DIR` と `CODEX_HOME` にも対応。
+- Antigravity はグローバル設定の `clawddesk` キーを管理する。他の名前付きフックは保持し、同名の別フックがあれば中断する。ワークスペースの `.agents/hooks.json` などは変更しない。
 - 標準JSONのみ。コメント・重複キーのあるファイルは変更せず中断。環境ごとに設定し、CLIを再起動。`/hooks` で内容を確認し必要に応じ承認。組織ポリシーに従うこと。
 
 ### 解除
@@ -77,13 +78,14 @@ python3 hooks.py install both
 同じ場所で実行。削除前に解除すること。
 
 ```sh
-python3 hooks.py remove both
+python3 hooks.py remove all
 ```
 
-Windowsでは `python .\hooks.py remove both`。
+Windowsでは `python .\hooks.py remove all`。
 
 ### 動作
 
+- Antigravity は `SessionStart`・`PreInvocation`・`PostToolUse` で作業中、ツールのエラーまたは `Stop` の `ERROR` で失敗、正常な `Stop` で完了、`USER_CANCELED` で解除する。継続中の `Stop` は完了扱いしない。
 - フックは入力JSONをローカルで処理。アプリに渡すのはイベント種別と短縮したセッション識別値のみ。外部送信・プロンプトの保存なし。フックごとにPython起動負荷あり。
 - `UserPromptSubmit` で作業開始、`Stop` で紙吹雪、`SessionEnd` で解除。Codexは `Interrupt`（Ctrl+C・Escでの中断）でも解除。Claudeは中断を通知しないため、入力待ちの通知（`Notification` の `idle_prompt`、約60秒後）で解除。
 - Claudeの `StopFailure` と `PostToolUseFailure`、Codexの `PostToolUse` で明示的な失敗情報がある場合に ＞ ＜。

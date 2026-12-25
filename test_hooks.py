@@ -3,6 +3,31 @@ from pathlib import Path
 from unittest.mock import patch
 import hooks
 with tempfile.TemporaryDirectory(prefix='desk test ') as root:
+ with patch.object(Path,'home',return_value=Path(root)):
+  p=hooks.config('agy');p.parent.mkdir(parents=True)
+  orig={'other':{'enabled':False}}
+  p.write_text(json.dumps(orig))
+  hooks.update('agy',True);first=p.read_bytes();hooks.update('agy',True);assert p.read_bytes()==first
+  data=json.loads(first);a=data['clawddesk']
+  assert set(a)=={'SessionStart','PreInvocation','PostToolUse','Stop'}
+  assert a['PostToolUse'][0]['matcher']=='*' and a['PostToolUse'][0]['hooks'][0]['type']=='command'
+  assert all(a[e][0]['type']=='command' and 'matcher' not in a[e][0] for e in ('SessionStart','PreInvocation','Stop'))
+  hooks.update('agy',False);assert json.loads(p.read_text())==orig
+  p.write_text(json.dumps({'clawddesk':{'enabled':False}}))
+  try:hooks.update('agy',True);assert False
+  except ValueError:pass
+ for data,target in [({'hookEventName':'SessionStart'},'start'),({'hookEventName':'PreInvocation'},'start'),({'hookEventName':'PostToolUse'},'start'),({'hookEventName':'PostToolUse','error':'failed'},'error'),({'hookEventName':'Stop','terminationReason':'ERROR'},'error'),({'hookEventName':'Stop','terminationReason':'USER_CANCELED'},'end'),({'hookEventName':'Stop','terminationReason':'NO_TOOL_CALL'},'done'),({'hookEventName':'Stop','fullyIdle':False},None),({'hookEventName':'Stop','continuationActive':True},None)]:
+  assert hooks.event(data,'agy')==target
+ with patch('subprocess.run') as run,patch.object(hooks,'find_exe',return_value=Path('ClawdDesk.exe')),patch('json.load',return_value={'conversationId':'private','hookEventName':'PreInvocation'}):
+  hooks.relay('agy');assert run.call_args.args[0][2]=='start' and 'private' not in str(run.call_args)
+ r=subprocess.run([sys.executable,str(Path(hooks.__file__)),'--clawd-desk','agy'],input=b'invalid',capture_output=True)
+ assert r.stdout.strip()==b'{}'
+ cli=Path(root)/'cli';cli.mkdir();(cli/'hooks.py').write_bytes(Path(hooks.__file__).read_bytes());(cli/'ClawdDesk.exe').write_bytes(b'')
+ env=dict(os.environ,CODEX_HOME=str(cli/'codex'),CLAUDE_CONFIG_DIR=str(cli/'claude'),USERPROFILE=str(cli/'home'),HOME=str(cli/'home'),PYTHONIOENCODING='utf-8')
+ for action in ('install','remove'):
+  r=subprocess.run([sys.executable,str(cli/'hooks.py'),action,'all'],capture_output=True,env=env)
+  assert r.returncode==0,r.stderr
+  assert (json.loads((cli/'home'/'.gemini'/'config'/'hooks.json').read_text()) .get('clawddesk') is not None)==(action=='install')
  os.environ['CODEX_HOME']=root
  os.environ['CLAUDE_CONFIG_DIR']=root
  for a in ['codex','claude']:
