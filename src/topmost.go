@@ -15,3 +15,27 @@ func (g *topGuard) due(t int64) bool {
 	g.last = t
 	return true
 }
+
+// desktopShortcut ? D ?????????Win+D ????????
+type desktopShortcut struct{ dDown bool }
+
+func (s *desktopShortcut) update(key uintptr, down, win, modifier bool) bool {
+	if key != 0x44 {
+		return false
+	}
+	fire := down && !s.dDown && win && !modifier
+	s.dDown = down
+	return fire
+}
+
+// desktopVisibility ?????????????????
+type desktopVisibility struct{ suspended, wasVisible bool }
+
+func (s *desktopVisibility) toggle(visible bool) bool {
+	if s.suspended {
+		s.suspended = false
+		return s.wasVisible
+	}
+	s.suspended, s.wasVisible = true, visible
+	return false
+}

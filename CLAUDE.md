@@ -42,7 +42,7 @@ python scripts/package.py # release/ に配布 ZIP を作成（test.sh の後）
 ## 守ること（README の仕様に由来する不変条件）
 
 - プライバシー: タイピング判定は Raw Input のヘッダー種別のみ使う。例外は Enter と矢印キーの判定で、`keyPacket`（`raw_windows.go`）が RAWKEYBOARD の Flags/VKey だけを読み、`enterKey.press`（VK_RETURN）と `arrow`（VK_LEFT〜VK_DOWN、`gaze.go`）で判定して即破棄する（`TestEnterOnly`・`TestArrowGaze`）。有効な Enter・矢印キーはタイピング判定に数えない（`ownKey`、`TestOwnKeys`）。キーコード・文字列を保存・送信・他用途に使わない。「Enterキー」「矢印キー」が両方オフならペイロードを要求しない（`TestMouseNeverTypes`、`observe.go` はペット位置を参照しない `TestReadOnly`）。`hooks.py` はイベント種別と短縮 ID 以外を EXE に渡さない（`test_hooks.py` が `session_id` 非漏洩を検証）。外部通信・管理者権限・自動起動登録を追加しない。
-- 非表示中・休止中・検知オフ時は Raw Input 登録を解除し、描画タイマーを止める。
+- 非表示中・休止中・検知オフ時は Raw Input 登録を解除し、描画タイマーを止める。Win+D は Raw Input とは別の低レベルキーボードフックで D と修飾キーの状態を判定し、入力は Windows に渡す。キーコードは保存・送信しない。一時格納前の表示状態はメモリだけに保持し、手動表示操作で復帰待ちを解除する。
 - `hooks.py` は標準 JSON のみ扱い、コメント・重複キー・シンボリックリンクの設定ファイルは変更せず中断、更新前にバックアップを作る。install を 2 回実行しても重複登録しない（冪等）こと、remove で元の内容に戻ることがテストされている。
 
 ### ユーザーの確認依頼方法

@@ -79,6 +79,10 @@ var start = time.Now()
 var m motion
 var hidden, held, inMenu, installed bool
 
+var desktopKeys desktopShortcut
+var desktopState desktopVisibility
+var keyboardHook uintptr
+
 var prev = -1
 var scroll zoom
 
@@ -117,6 +121,7 @@ func resize() {
 	old = call(g, "SelectObject", dc, bmp)
 	prev = -1
 }
+
 // setWidth changes the pet width, keeping its bottom center in place.
 func setWidth(nw int32) {
 	ow, oh := w, h
@@ -164,6 +169,7 @@ func render() {
 	ui("UpdateLayeredWindow", win, 0, uintptr(unsafe.Pointer(&c.Pos)), uintptr(unsafe.Pointer(&size)), dc, uintptr(unsafe.Pointer(&zero)), 0, uintptr(unsafe.Pointer(&blend)), 2)
 }
 func show(on bool) {
+	desktopState.suspended = false
 	direct = localDrag{}
 	hidden = !on
 	listen()
@@ -179,6 +185,20 @@ func show(on bool) {
 		ui("SetTimer", win, 1, 50, 0)
 	}
 }
+
+// keyboardProc ?????????Win+D ????????????????
+func keyboardProc(code, message uintptr, data unsafe.Pointer) uintptr {
+	if int32(code) >= 0 && (message == 0x100 || message == 0x101 || message == 0x104 || message == 0x105) {
+		key := uintptr(*(*uint32)(data))
+		down := message == 0x100 || message == 0x104
+		isDown := func(v uintptr) bool { return uint16(ui("GetAsyncKeyState", v))&0x8000 != 0 }
+		if desktopKeys.update(key, down, isDown(0x5b) || isDown(0x5c), isDown(0x10) || isDown(0x11) || isDown(0x12)) {
+			ui("PostMessageW", win, 0x8005, 0, 0)
+		}
+	}
+	return ui("CallNextHookEx", keyboardHook, code, message, uintptr(data))
+}
+
 var topCheck topGuard
 
 // keepTopmost は外部（シェル・他アプリ）に外された WS_EX_TOPMOST を戻す。
@@ -388,6 +408,13 @@ func proc(hwnd, msg, wp, lp uintptr) uintptr {
 		return 0
 	}
 	switch msg {
+	case 0x8005:
+		target := desktopState.toggle(!hidden)
+		state := desktopState
+		if target != !hidden {
+			show(target)
+		}
+		desktopState = state
 	case 0x8003:
 		if !c.NoAgent && wp >= 1 && wp <= 4 {
 			sig.event(wp, lp, now())
@@ -481,6 +508,9 @@ func proc(hwnd, msg, wp, lp uintptr) uintptr {
 			}
 		}
 	case 2:
+		if keyboardHook != 0 {
+			ui("UnhookWindowsHookEx", keyboardHook)
+		}
 		save()
 		call(sh, "Shell_NotifyIconW", 2, uintptr(unsafe.Pointer(&tray)))
 
@@ -546,6 +576,10 @@ func main() {
 	copy(tray.Tip[:], syscall.StringToUTF16(tip))
 	addTray()
 	show(true)
+	keyboardHook = ui("SetWindowsHookExW", 13, syscall.NewCallback(keyboardProc), inst, 0)
+	if keyboardHook == 0 {
+		alert("Win+D ???????????????????????????????")
+	}
 	var message [6]uintptr
 	for int32(ui("GetMessageW", uintptr(unsafe.Pointer(&message)), 0, 0, 0)) > 0 {
 		ui("TranslateMessage", uintptr(unsafe.Pointer(&message)))
