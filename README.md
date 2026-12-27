@@ -1,10 +1,11 @@
-# Clawd Desk 1.2.0
+# Clawd Desk
 
 Windows 11 x64 向けデスクトップペット。
 
 ![Clawd Desk のアニメーション例（左から衣装なし・工事作業員・魔法使い・探検家・筋トレ・サイバーパンク）](media/demo.gif)
 
 - ZIPを展開し `ClawdDesk.exe` を通常権限で実行。インストール不要。初回はポインターのある画面の右下に表示。
+- 配布ファイルと更新履歴は [GitHub Releases](https://github.com/falls247/ClawdDesk/releases)。
 - 外部通信、管理者権限、自動起動登録なし。
 
 ## 操作
@@ -67,10 +68,11 @@ cd /mnt/c/Tools/ClawdDesk
 python3 hooks.py install all
 ```
 
-- 「ClawdDesk.exe が見つからない」（旧版は「ClawdDesk.exe と同じ場所で実行」）と出たら、そのフォルダーに `ClawdDesk.exe` も `release/ClawdDesk.exe` もない。1.1.0 以前の `hooks.py` は同じフォルダーしか探さないため、リポジトリのルートでは必ずこの表示になる。
+- 「ClawdDesk.exe が見つからない」と出たら、`hooks.py` と同じフォルダーか `release/` に `ClawdDesk.exe` があるか確認する。
 
 - 個別に選ぶなら `all` を `claude`、`codex` または `agy` に変更。WSLからはWSL側設定のみ更新。
 - 既存の `~/.claude/settings.json`、`~/.codex/hooks.json`、`~/.gemini/config/hooks.json` は同じ場所にバックアップしてから更新。`CLAUDE_CONFIG_DIR` と `CODEX_HOME` にも対応。
+- Codex は Windows と WSL それぞれで `install codex` を実行する。`config.toml` に旧フック定義が残っている環境では、同じ設定ディレクトリの `hooks.json` に定義をまとめる。移行後は Codex を開き直し、`/hooks` で ClawdDesk のコマンドを確認して信頼する。`config.toml` の `[hooks.state]` は Codex が管理する信頼状態。
 - Antigravity はグローバル設定の `clawddesk` キーを管理する。他の名前付きフックは保持し、同名の別フックがあれば中断する。ワークスペースの `.agents/hooks.json` などは変更しない。
 - 標準JSONのみ。コメント・重複キーのあるファイルは変更せず中断。環境ごとに設定し、CLIを再起動。`/hooks` で内容を確認し必要に応じ承認。組織ポリシーに従うこと。
 
@@ -107,16 +109,16 @@ Windowsでは `python .\hooks.py remove all`。
 
 ## ビルド
 
-Go 1.23以上（`go.mod` の最低要件）。リリースビルドは Go 1.27.5 で作成。Windows x64、一般権限。
+Go 1.23以上（`go.mod` の最低要件）。Windows x64、一般権限。
 
-簡単にビルドするには、リポジトリのルートにある `build.bat` をダブルクリックするか、コマンドプロンプトで実行する。テスト・vet・ビルドを順に行い、`release\ClawdDesk.exe` を出力する。`build.bat package` とすると、さらに `hooks.py` のテスト（Python 3.9以上が必要）と配布ZIP（`release\ClawdDesk-v<版>-Windows-x64.zip`）の作成まで行う。終了時はキー入力待ちになる。メニューに出るバージョンは環境変数 `CLAWD_VERSION` があればその値、なければ `git describe --tags --always --dirty` の結果（Gitがなければ `dev`）。リリース時は `set CLAWD_VERSION=1.0.2` のように指定してからビルドするか、先にタグを付ける。
+簡単にビルドするには、リポジトリのルートにある `build.bat` をダブルクリックするか、コマンドプロンプトで実行する。テスト・vet・ビルドを順に行い、`release\ClawdDesk.exe` を出力する。`build.bat package` とすると、さらに `hooks.py` のテスト（Python 3.9以上が必要）と配布ZIP（`release\ClawdDesk-v<版>-Windows-x64.zip`）の作成まで行う。終了時はキー入力待ちになる。メニューに出るバージョンは環境変数 `CLAWD_VERSION` があればその値、なければ `git describe --tags --always --dirty` の結果（Gitがなければ `dev`）。
 
 手動で実行する場合はリポジトリのルートで次を実行する（PowerShell）。
 
 ```powershell
 go test -buildvcs=false ./...
 go vet -buildvcs=false ./...
-go build -buildvcs=false -trimpath -ldflags="-H windowsgui -s -w -X main.version=1.0.2" -o ClawdDesk.exe ./src
+go build -buildvcs=false -trimpath -ldflags="-H windowsgui -s -w" -o ClawdDesk.exe ./src
 ```
 
 ## ディレクトリ構成

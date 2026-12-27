@@ -28,6 +28,20 @@ with tempfile.TemporaryDirectory(prefix='desk test ') as root:
   r=subprocess.run([sys.executable,str(cli/'hooks.py'),action,'all'],capture_output=True,env=env)
   assert r.returncode==0,r.stderr
   assert (json.loads((cli/'home'/'.gemini'/'config'/'hooks.json').read_text()) .get('clawddesk') is not None)==(action=='install')
+  if action=='install':
+   codex_hooks=json.loads((cli/'codex'/'hooks.json').read_text())['hooks']
+   assert codex_hooks['Interrupt'][0]['hooks'][0]['timeout']==3
+   assert codex_hooks['SessionEnd'][0]['hooks'][0]['timeout']==3
+   cmd=codex_hooks['Stop'][0]['hooks'][0]['command']
+   hook_script=cli/'hooks.py'
+   original_script=hook_script.read_bytes()
+   hook_script.write_text('import sys; sys.stdout.buffer.write(sys.stdin.buffer.read())')
+   payload=json.dumps({'hook_event_name':'Stop','last_assistant_message':'完了'},ensure_ascii=False).encode()
+   shell=['powershell.exe','-NoProfile','-Command'] if os.name=='nt' else ['sh','-c']
+   try:
+    result=subprocess.run([*shell,cmd],input=payload,capture_output=True,timeout=10)
+    assert result.returncode==0 and result.stdout==payload,result
+   finally:hook_script.write_bytes(original_script)
  os.environ['CODEX_HOME']=root
  os.environ['CLAUDE_CONFIG_DIR']=root
  for a in ['codex','claude']:
@@ -47,6 +61,13 @@ with tempfile.TemporaryDirectory(prefix='desk test ') as root:
   if a=='claude':assert data['hooks']['Notification'][0]['matcher']=='idle_prompt'
   else:assert 'Interrupt' in data['hooks']
   hooks.update(a,False);assert json.loads(p.read_text())==orig
+ p=hooks.config('codex')
+ seeded={'hooks':{'Stop':[{'hooks':[{'type':'command','command':'python old.py --clawd-desk codex'}]},
+                          {'hooks':[{'type':'command','command':'echo keep'}]}]}}
+ p.write_text(json.dumps(seeded))
+ hooks.update('codex',True)
+ stop=json.loads(p.read_text())['hooks']['Stop']
+ assert stop[0]['hooks'][0]['command'].endswith(' --clawd-desk codex') and stop[1]==seeded['hooks']['Stop'][1]
  cases=[('codex','Stop','done'),('codex','StopFailure','error'),('claude','PostToolUseFailure','error'),('codex','PostToolUse','error'),('claude','PostToolUse','start'),
         ('codex','SessionEnd','end'),('codex','UserPromptSubmit','start'),('codex','Interrupt','end'),('claude','Notification','end')]
  for agent,name,target in cases:
