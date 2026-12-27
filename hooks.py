@@ -45,7 +45,7 @@ def shield():
             ctypes.windll.kernel32.SetConsoleCtrlHandler(None,True)
         except Exception:pass
 def relay(agent):
-    data=json.load(sys.stdin)
+    data=json.load(sys.stdin.buffer if agent=='codex' else sys.stdin)
     action=event(data,agent)
     exe=find_exe()
     if not action or not exe:return
@@ -77,7 +77,11 @@ def update(agent,install):
     obj=json.loads(raw.decode('utf-8-sig'),object_pairs_hook=unique)
     original=json.dumps(obj)
     args=[sys.executable,str(script),MARK,agent]
-    if os.name=='nt':
+    if os.name=='nt' and agent=='codex':
+        # Codex は Windows のフックを PowerShell で実行する。
+        paths=["'" + a.replace("'", "''") + "'" for a in args[:2]]
+        cmd=' '.join(['&',*paths,MARK,agent])
+    elif os.name=='nt':
         if any(any(c in a for c in '%!$"\u0060&|<>^;') for a in args):raise ValueError('単純なパスに展開して実行')
         cmd=' '.join('"'+a.replace('\\','/')+'"' if ' ' in a or '(' in a or ')' in a else a.replace('\\','/') for a in args)
     else:cmd=shlex.join(args)
@@ -111,14 +115,24 @@ def update_groups(hooks,agent,install,cmd):
         if not isinstance(groups,list):
             if e in wanted:raise ValueError(e)
             continue
+        entry=None
+        if install and e in wanted:
+            timeout=3 if agent=='codex' and e in ('SessionEnd','Interrupt') else 5
+            entry={"type":"command","command":cmd,"timeout":timeout}
         clean=[]
         for group in groups:
             entries=group.get("hooks",[]) if isinstance(group,dict) else []
             keep=[v for v in entries if not own(v,agent)]
             if len(keep)==len(entries):clean.append(group)
+            elif agent=='codex' and entry and group.get('matcher')==wanted[e]:
+                # Codex の信頼状態はグループとハンドラーの位置に紐づく。
+                index=next(i for i,v in enumerate(entries) if own(v,agent))
+                keep.insert(index,entry)
+                clean.append(dict(group,hooks=keep))
+                entry=None
             elif keep:clean.append(dict(group,hooks=keep))
-        if install and e in wanted:
-            g={"hooks":[{"type":"command","command":cmd,"timeout":5}]}
+        if entry:
+            g={"hooks":[entry]}
             if wanted[e]:g={"matcher":wanted[e],**g}
             clean.append(g)
         if clean:hooks[e]=clean
